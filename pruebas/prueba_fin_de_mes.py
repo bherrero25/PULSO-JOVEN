@@ -43,7 +43,7 @@ with sync_playwright() as p:
     total = euros(pg.locator(f'{APARTADO} b.num').last.inner_text())
     res.comprobar('A este ritmo, no' in texto and 'saldrá de tus ahorros' in texto and 'como mucho' not in texto, 'si ya se ha gastado más de lo que entra, dice que no (sin «gasta como mucho 0 €»)')
     res.comprobar(abs(round(en_inicio) - round(total)) <= 1 and total < 0, 'la cifra de Inicio y la del desglose de Resumen coinciden')
-    res.comprobar('unos 30,00 €' in texto, 'lo que se suele gastar sale de la semana típica (la compra grande suelta no lo cambia)')
+    res.comprobar('unos 30 € al día' in texto, 'lo que se suele gastar sale de la semana típica (la compra grande suelta no lo cambia)')
     res.comprobar('Configurar movimientos fijos' in texto, 'sin movimientos fijos, sugiere configurarlos')
     res.comprobar('A este ritmo acabarás' not in pg.inner_text('.contenido'), 'la comparación de Resumen ya no hace su propia cuenta (no hay dos previsiones distintas)')
     foto(pg, 'fm02_resumen')

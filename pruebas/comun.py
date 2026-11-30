@@ -22,6 +22,13 @@ iso = lambda n: (hoy - datetime.timedelta(days=n)).isoformat()          # fecha 
 dmy = lambda n: (hoy - datetime.timedelta(days=n)).strftime('%d/%m/%Y')  # la misma, como la escriben los bancos
 
 
+def en_este_mes(n):
+    """Hace n días, pero dentro de lo que cuenta para este mes: la mensualidad y el dinero de paso de los 3 últimos días
+    del mes son del siguiente (mesEfectivo), así que nunca después del antepenúltimo día ni antes del día 1."""
+    ultimo = (hoy.replace(day=28) + datetime.timedelta(days=4)).replace(day=1) - datetime.timedelta(days=1)
+    return hoy.replace(day=max(1, min(hoy.day - n, ultimo.day - 3))).isoformat()
+
+
 # ─── NAVEGADOR ───
 def lanzar(p):
     """Chromium de Playwright. En los entornos de Claude Code ya hay uno en /opt/pw-browsers."""

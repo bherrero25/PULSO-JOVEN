@@ -2,7 +2,7 @@
 de paso y lo que sale para lo mismo se compensan (la app pregunta para qué es); un traspaso resta o suma en la cuenta
 elegida de «Tu dinero» y se puede deshacer."""
 from playwright.sync_api import sync_playwright
-from comun import Resultado, lanzar, pagina, apuntar, euros, iso, foto
+from comun import Resultado, lanzar, pagina, apuntar, euros, iso, foto, en_este_mes
 
 res = Resultado('Dinero de paso y traspasos')
 
@@ -23,7 +23,7 @@ with sync_playwright() as p:
     c0 = cifras(pg); a0 = ahorrado(pg)
 
     # ── Dinero de paso: llega una transferencia de casa para pagar algo y luego se paga ──
-    apuntar(pg, 'ingreso', '60', 'mensualidad', iso(0), 'transferencia', 'Transferencia de casa')
+    apuntar(pg, 'ingreso', '60', 'mensualidad', en_este_mes(0), 'transferencia', 'Transferencia de casa')
     pg.click('.barra a[href="#/movimientos"]'); pg.fill('input[data-entrada="buscar"]', 'transferencia de casa'); pg.wait_for_timeout(150)
     mensualidades = pg.locator('#lista-movs .fila:has-text("Mensualidad")').count()
     pg.locator('#lista-movs .fila:has-text("60,00")').first.click(); pg.wait_for_selector('.rejilla-cats')
@@ -34,7 +34,7 @@ with sync_playwright() as p:
     pg.fill('#paso-nuevo', 'Seguro del coche'); pg.click('[data-accion="poner-paso-nuevo"]'); pg.wait_for_timeout(300)
     pg.fill('input[data-entrada="buscar"]', 'transferencia de casa'); pg.wait_for_timeout(150)
     res.comprobar(pg.locator('#lista-movs .fila:has-text("Mensualidad")').count() == mensualidades - 1, 'solo esa transferencia deja de ser mensualidad')
-    apuntar(pg, 'gasto', '60', 'reenviado', iso(0), 'tarjeta', 'Seguro del coche de papá')
+    apuntar(pg, 'gasto', '60', 'reenviado', en_este_mes(0), 'tarjeta', 'Seguro del coche de papá')
     pg.wait_for_selector('[data-accion="poner-paso"][data-paso="Seguro del coche"]')
     res.comprobar('¿Con qué dinero lo pagas?' in pg.inner_text('.hoja-cab'), 'al apuntar un gasto de paso pregunta con qué dinero se paga, y ofrece el que hay en espera')
     pg.click('[data-accion="poner-paso"][data-paso="Seguro del coche"]'); pg.wait_for_timeout(300)

@@ -2,7 +2,7 @@
 código, ninguna página (app nueva, app antigua, informe) debe ejecutarlo: se enseña como texto. Lo mismo con nombres
 de cuentas, metas, categorías y lo que sale en los avisos."""
 from playwright.sync_api import sync_playwright
-from comun import Resultado, Supabase, lanzar, pagina, con_sesion, extracto, importar, iso, dmy, fila
+from comun import Resultado, Supabase, lanzar, pagina, con_sesion, extracto, importar, iso, dmy, fila, en_este_mes
 
 res = Resultado('Seguridad: textos con código no se ejecutan')
 ATAQUE = '<img src=x onerror="window.__ataque=(window.__ataque||0)+1">'
@@ -10,8 +10,8 @@ txs = [fila(id=1, fecha=iso(1), descripcion=f'BIZUM DE ALGUIEN {ATAQUE}', import
        fila(id=2, fecha=iso(2), descripcion=f'TRANSF INM /{ATAQUE}', importe=5, tipo='ingreso', categoria=f'💥 {ATAQUE}'),
        fila(id=3, fecha=iso(3), descripcion='MERCADONA', importe=20, categoria='🍔 Comida'),
        fila(id=4, fecha=iso(0), descripcion=f'Apuntado {ATAQUE}', importe=3, categoria='🍔 Comida', cuenta='manual'),
-       fila(id=5, fecha=iso(2), descripcion='TRANSFERENCIA DE PAPA', importe=50, tipo='ingreso', categoria='↩️ Reenviado', paso=f'Para {ATAQUE}')]
-txs.append(fila(id=6, fecha=iso(3), descripcion='TRANSFERENCIA DE CASA', importe=500, tipo='ingreso', categoria='💰 Mensualidad', partes=[{'importe': 100, 'categoria': '↩️ Reenviado', 'paso': f'Parte {ATAQUE}'}]))
+       fila(id=5, fecha=en_este_mes(2), descripcion='TRANSFERENCIA DE PAPA', importe=50, tipo='ingreso', categoria='↩️ Reenviado', paso=f'Para {ATAQUE}')]
+txs.append(fila(id=6, fecha=en_este_mes(3), descripcion='TRANSFERENCIA DE CASA', importe=500, tipo='ingreso', categoria='💰 Mensualidad', partes=[{'importe': 100, 'categoria': '↩️ Reenviado', 'paso': f'Parte {ATAQUE}'}]))
 txs += [fila(id=10 + k, fecha=iso(5 + 30 * k), descripcion=f'SUSCRIPCION {ATAQUE}', importe=4.99, categoria='📦 Suscripciones') for k in range(3)]  # un pago de cada mes
 for t in txs: t.setdefault('paso', None); t.setdefault('partes', None)  # con las columnas «paso» y «partes»
 tablas = lambda: {'pj_transacciones': [dict(t) for t in txs], 'pj_reglas_categoria': [],

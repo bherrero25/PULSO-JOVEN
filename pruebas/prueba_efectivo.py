@@ -3,7 +3,7 @@
 puede cambiar dónde está. Lo que entra o sale en mano cambia la cuenta de efectivo de «Tu dinero»: sola si hay una,
 preguntando si hay varias o si el movimiento es de antes del último saldo apuntado, y se deshace al borrarlo o pasarlo al banco."""
 from playwright.sync_api import sync_playwright
-from comun import Resultado, Supabase, lanzar, pagina, con_sesion, foto, extracto, importar, apuntar, euros, iso, dmy, fila
+from comun import Resultado, Supabase, lanzar, pagina, con_sesion, foto, extracto, importar, apuntar, euros, iso, dmy, fila, en_este_mes
 
 res = Resultado('Ingresos en efectivo')
 TU_DINERO = 'section[aria-label="Tu dinero"]'
@@ -17,7 +17,7 @@ def apuntar_efectivo(pg, teclas, donde, concepto):
     for k in teclas: pg.click(f'.teclado [data-valor="{k}"]')
     pg.click('[data-accion="cat-nuevo"][data-valor="reenviado"]')
     pg.fill('input[data-entrada="concepto-nuevo"]', concepto)
-    pg.fill('input[data-entrada="fecha-nuevo"]', iso(1))
+    pg.fill('input[data-entrada="fecha-nuevo"]', en_este_mes(1))  # dinero de paso: que cuente en este mes
     if donde == 'banco': foto(pg, 'ef01_efectivo_al_banco', False)
     pg.click('[data-accion="guardar-nuevo"]'); pg.wait_for_selector('.saludo'); pg.wait_for_timeout(200)
 

@@ -17,7 +17,9 @@ os.makedirs(TMP, exist_ok=True)
 
 SUPABASE = 'https://tqjukdleqgbpseaipfel.supabase.co'
 CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Expose-Headers': '*'}
-hoy = datetime.date.today()
+# Las pruebas hacen como si hoy fuera el día 15 de este mes (también en el navegador, ver preparar): al principio o al
+# final del mes, los movimientos de «hace unos días» caerían en otro mes y las cuentas cambiarían según el día.
+hoy = datetime.date.today().replace(day=15)
 iso = lambda n: (hoy - datetime.timedelta(days=n)).isoformat()          # fecha de hace n días, 2026-11-25
 dmy = lambda n: (hoy - datetime.timedelta(days=n)).strftime('%d/%m/%Y')  # la misma, como la escriben los bancos
 
@@ -58,6 +60,7 @@ def preparar(pg, errores):
     """Sirve la app desde el repositorio, corta todo lo externo y apunta los errores de JavaScript en `errores`."""
     if not os.path.isdir(LIBS):
         sys.exit('Faltan las librerías: ejecuta «npm install» dentro de pruebas/ (ver LEEME.md)')
+    pg.clock.set_fixed_time(datetime.datetime.combine(hoy, datetime.time(12)))  # el mismo «hoy» que las pruebas
     pg.on('pageerror', lambda e: errores.append('pageerror: ' + str(e)))
     pg.on('console', lambda m: errores.append('console: ' + m.text) if m.type == 'error' else None)
     pg.route('http://pulso.prueba/**', _servir)
@@ -96,6 +99,7 @@ class Supabase:
         self.por_defecto = por_defecto or {}  # {tabla: {columna: valor}} que pondría la base de datos al crear
         self.fallar = False   # True: las escrituras responden «sesión caducada» (401)
         self.lecturas = {}    # páginas leídas por tabla
+        self.rechazar = None  # función(tabla, fila) → (código, mensaje) si la base de datos no acepta esa fila (una regla «check»…)
 
     @staticmethod
     def filtrar(filas, params):
@@ -132,6 +136,9 @@ class Supabase:
             return r.fulfill(status=401, headers=CORS, content_type='application/json', body=json.dumps({'code': 'PGRST301', 'message': 'JWT expired'}))
         if req.method == 'POST':
             nuevas = json.loads(req.post_data); nuevas = nuevas if isinstance(nuevas, list) else [nuevas]
+            malas = [m for m in (self.rechazar(tabla, n) for n in nuevas) if m] if self.rechazar else []
+            if malas:  # como PostgreSQL: si una fila no vale, no se guarda ninguna de la petición
+                return r.fulfill(status=400, headers=CORS, content_type='application/json', body=json.dumps({'code': malas[0][0], 'message': malas[0][1], 'details': None, 'hint': None}))
             for i, n in enumerate(nuevas):
                 n.setdefault('id', 100 + len(datos) + i)
                 for k, v in self.por_defecto.get(tabla, {}).items(): n.setdefault(k, v)

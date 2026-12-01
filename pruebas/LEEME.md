@@ -30,6 +30,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 | `prueba_paso_espera.py` | Dinero de paso con propósito (un mes real: alquiler, dentista y luz, ordenador): en espera, asignar para qué es, comprar con él, «Me lo quedo» y sin la columna |
 | `prueba_paso_traspaso.py` | Dinero de paso en los dos sentidos (preguntando para qué es) y traspasos (con deshacer) |
 | `prueba_importar.py` | Retenidos (con y sin la columna), juntar lo apuntado a mano y lo de Apple Pay, volver a subir sin duplicar |
+| `prueba_importar_errores.py` | Importar cuando la base de datos no acepta un movimiento: se guardan los demás, termina (saldo), dice cuál, por qué y el detalle, no duplica al repetir; con la sesión caducada se para y lo dice |
 | `prueba_atajo.py` | Atajo de Apple Pay: clasificación al abrir, hoja con el código y sin la tabla |
 | `prueba_apuntar.py` | Botones de apuntar rápido y textos que se adaptan a Bizum y transferencia |
 | `prueba_cuenta_nueva.py` | Cuenta de banco añadida a mano (banco y 4 cifras, su extracto la reconoce), cuenta principal y sin la columna |
@@ -51,7 +52,9 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 
 - `comun.py` sirve la app desde los archivos del repositorio en `http://pulso.prueba/`, simula Supabase (clase
   `Supabase`, con tablas en memoria), genera extractos de prueba (formato de Bankinter) y junta las comprobaciones
-  (`Resultado.comprobar`).
+  (`Resultado.comprobar`). `Supabase.rechazar` imita una regla de la base de datos que no acepta una fila.
+- Hacen como si hoy fuera el día 15 del mes en curso (`comun.hoy`, y en el navegador con `pg.clock`): al principio o al
+  final del mes, los movimientos de «hace unos días» caerían en otro mes y cambiarían las cuentas.
 - Las comprobaciones miran cosas que no cambian con la fecha («el balance no cambia tras un traspaso»), no cifras de la
   demo, que dependen del día en que se ejecutan.
 - Al añadir algo a la app, añade sus comprobaciones aquí (en el archivo que toque o en uno nuevo `prueba_*.py`).

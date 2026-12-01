@@ -349,15 +349,20 @@ export const acciones = {
     const traspasos = (imp.traspasos || []).filter(x => x.unir);
     traspasos.forEach(x => { x.nuevo.categoria = BD.TRASPASO; });
     const nuevas = [...imp.nuevas, ...imp.retenidosNuevos, ...separados].filter(t => !claves.has(D.claveMovimiento(t)));
-    const { guardadas, error } = await D.insertarMovimientos(nuevas);
+    const { guardadas, error, fallidos } = await D.insertarMovimientos(nuevas);
     E.txs.push(...guardadas);
     E.txs.sort((a, b) => b.fecha.localeCompare(a.fecha));
     E.importacion = null;
-    if (error) {
-      E.importacion = { error: `Solo se guardaron ${guardadas.length} de ${nuevas.length} movimientos. Vuelve a subir el archivo: los que ya se guardaron no se duplicarán.` };
+    // Sin conexión o con la sesión caducada: se para y se puede volver a subir
+    if (error && !fallidos.length) {
+      E.importacion = { error: `Solo se guardaron ${guardadas.length} de ${nuevas.length} movimientos (${D.motivoError(error)}). Vuelve a subir el archivo: los que ya se guardaron no se duplicarán.` };
       ctx.pintar();
       return;
     }
+    // Algunos movimientos no los acepta la base de datos: se guarda todo lo demás y se dice cuáles y por qué
+    const noGuardados = fallidos.length ? `No se ${fallidos.length === 1 ? 'ha' : 'han'} podido guardar ${fallidos.length} de ${nuevas.length} movimientos: `
+      + fallidos.slice(0, 3).map(({ t, error }) => `«${t.descripcion}» (${fechaCorta(t.fecha)}, ${fmt(t.importe)}): ${D.motivoError(error)}`).join('; ')
+      + `${fallidos.length > 3 ? '…' : ''}. Detalle: ${[fallidos[0].error.code, fallidos[0].error.message, fallidos[0].error.details].filter(Boolean).join(' · ').slice(0, 220)}` : '';
     // Retenidos ya cobrados: pasan a ser el movimiento definitivo y conservan la categoría que se les hubiera dado
     let cobrados = 0;
     for (const { retenido, definitivo } of imp.cobrados) {
@@ -399,6 +404,7 @@ export const acciones = {
     if (traspasos.length) partes.push(`${traspasos.length} ${traspasos.length === 1 ? 'traspaso' : 'traspasos'} entre tus cuentas`);
     if (saldoNuevo) partes.push(`saldo de ${d.nombre} actualizado`);
     toast(partes.length ? partes.join(' · ') : 'No había nada nuevo');
+    if (noGuardados) { E.importacion = { error: noGuardados }; ctx.pintar(); return; } // se queda aquí para que se vea
     location.hash = guardadas.length || cobrados || unidos ? '#/movimientos' : '#/inicio';
   },
   // Asistente de columnas

@@ -32,12 +32,29 @@ export async function leerTodas(consulta) {
 export function avisarError(error, que) {
   if (!error) return false;
   console.error(`Error al ${que}`, error);
-  const caducada = error.code === 'PGRST301' || /jwt/i.test(error.message || '');
-  mostrarAviso(caducada
-    ? `No se ha podido ${que}: tu sesión ha caducado. Sal y vuelve a entrar.`
-    : `No se ha podido ${que}. Comprueba la conexión e inténtalo de nuevo.`);
+  mostrarAviso(`No se ha podido ${que}: ${motivoError(error)}.${detalleError(error)}`);
   return true;
 }
+
+// Por qué ha fallado, en palabras de la app. Si no viene un código de la base de datos es que no ha llegado (sin conexión).
+const esDeConexion = error => !error?.code && /fetch|network|load failed|conex/i.test(String(error?.message || '')) || (!error?.code && !error?.message);
+const esDeSesion = error => error?.code === 'PGRST301' || error?.code === 'PGRST303' || /jwt/i.test(String(error?.message || ''));
+export function motivoError(error) {
+  const code = error?.code || '', m = String(error?.message || '');
+  if (esDeSesion(error)) return 'tu sesión ha caducado. Sal y vuelve a entrar';
+  if (esDeConexion(error)) return 'no hay conexión. Comprueba internet e inténtalo de nuevo';
+  if (code === '23505') return 'ya hay uno igual guardado';
+  if (code === '23514') return 'la base de datos no acepta uno de sus datos';
+  if (code === '23502') return 'le falta un dato obligatorio';
+  if (code === '22P02' || code === '22007' || code === '22008' || code === '22003') return 'uno de sus datos no tiene el formato correcto';
+  if (code === '42501' || /row-level security|permission denied/i.test(m)) return 'la base de datos no te deja guardarlo (permisos)';
+  if (code === 'PGRST204' || code === '42703') return 'falta una columna en la base de datos';
+  if (code === '25006' || /read-only/i.test(m)) return 'la base de datos solo deja leer ahora mismo';
+  return 'la base de datos no lo ha aceptado';
+}
+// El mensaje original de la base de datos, para poder saber qué ha pasado (sin él, solo se sabe que falló)
+const detalleError = error => esDeSesion(error) || esDeConexion(error) ? '' : ` (Detalle: ${[error.code, error.message, error.details].filter(Boolean).join(' · ').slice(0, 220)})`;
+export const errorDeUnMovimiento = error => !!error && !esDeSesion(error) && !esDeConexion(error);
 
 // ─── SESIÓN ───
 export async function sesionActual() {
@@ -149,16 +166,26 @@ export async function insertarMovimiento(tx) {
   return avisarError(error, 'guardar el movimiento') ? null : data;
 }
 
-// Guarda por lotes de 100. Devuelve las filas guardadas, aunque se corte a medias.
+// Guarda por lotes de 100. Si la base de datos no acepta un lote (basta con que uno de sus movimientos tenga algo que no
+// admite), lo vuelve a intentar de uno en uno: así se guardan los demás y se sabe cuál falla y por qué (`fallidos`).
+// Sin conexión o con la sesión caducada para ahí. Devuelve las filas guardadas, aunque se corte a medias.
 export async function insertarMovimientos(lista) {
-  if (demo) return { guardadas: lista.map(t => ({ ...t, id: 'd' + idDemo++ })), error: null };
-  const guardadas = [];
+  if (demo) return { guardadas: lista.map(t => ({ ...t, id: 'd' + idDemo++ })), error: null, fallidos: [] };
+  const guardadas = [], fallidos = [];
   for (let i = 0; i < lista.length; i += 100) {
-    const { data, error } = await sb.from('pj_transacciones').insert(lista.slice(i, i + 100).map(t => ({ user_id: uid, ...t }))).select();
-    if (error) { avisarError(error, 'guardar todos los movimientos'); return { guardadas, error }; }
-    guardadas.push(...data);
+    const lote = lista.slice(i, i + 100);
+    const { data, error } = await sb.from('pj_transacciones').insert(lote.map(t => ({ user_id: uid, ...t }))).select();
+    if (!error) { guardadas.push(...data); continue; }
+    if (!errorDeUnMovimiento(error)) { avisarError(error, 'guardar todos los movimientos'); return { guardadas, error, fallidos }; }
+    for (const t of lote) {
+      const r = await sb.from('pj_transacciones').insert({ user_id: uid, ...t }).select().single();
+      if (!r.error) { guardadas.push(r.data); continue; }
+      if (!errorDeUnMovimiento(r.error)) { avisarError(r.error, 'guardar todos los movimientos'); return { guardadas, error: r.error, fallidos }; }
+      console.error('No se ha podido guardar', t, r.error);
+      fallidos.push({ t, error: r.error });
+    }
   }
-  return { guardadas, error: null };
+  return { guardadas, error: fallidos[0]?.error || null, fallidos };
 }
 
 export async function actualizarMovimientos(ids, cambios, que) {

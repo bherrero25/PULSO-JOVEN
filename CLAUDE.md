@@ -47,7 +47,7 @@ Seguros, leasing, bonus anual, hipoteca, hijos ni patrimonio complejo.
 - Los extractos reales van en `datos/` (ignorado por git).
 - Supabase devuelve como máximo 1.000 filas por consulta: las lecturas de listas usan `leerTodas()` (páginas de 1.000, con orden estable), también en `informe.html`.
 - Presupuestos: cada límite vale desde el mes en que se guarda hasta que se cambie (`getPresupuestos` coge el más reciente de cada categoría).
-- Toda llamada a Supabase comprueba `error` y avisa con `avisarError()`; nada debe fallar en silencio.
+- Toda llamada a Supabase comprueba `error` y avisa con `avisarError()`; nada debe fallar en silencio. En la app nueva el aviso dice el motivo (`motivoError`: sesión caducada, sin conexión, una regla de la base de datos, permisos…) y, si viene de la base de datos, el detalle técnico (código y mensaje), para poder saber qué ha pasado. Al importar, si la base de datos no acepta un lote, `insertarMovimientos` lo reintenta de uno en uno: se guardan los demás, la importación termina (saldo incluido) y la vista dice cuáles no se han guardado, por qué y el detalle (sin conexión o con la sesión caducada se para).
 
 ## App nueva (`nueva/`, nov. 2026)
 
@@ -88,7 +88,7 @@ Seguros, leasing, bonus anual, hipoteca, hijos ni patrimonio complejo.
 
 ## Pruebas
 
-- `pruebas/` (ver `pruebas/LEEME.md`): `python3 pruebas/ejecutar.py` ejecuta todas (cálculos con node y navegador con Playwright, ~40 s; `--sql` añade los textos SQL en un PostgreSQL local). Nunca tocan la base real: modo demo o Supabase simulado (`comun.Supabase`). La primera vez: `cd pruebas && npm install`.
+- `pruebas/` (ver `pruebas/LEEME.md`): `python3 pruebas/ejecutar.py` ejecuta todas (cálculos con node y navegador con Playwright, ~40 s; `--sql` añade los textos SQL en un PostgreSQL local). Nunca tocan la base real: modo demo o Supabase simulado (`comun.Supabase`; `rechazar` imita una regla de la base de datos que no acepta una fila). Hacen como si hoy fuera el día 15 del mes en curso, también en el navegador (`pg.clock`), para que no fallen al principio o al final del mes. La primera vez: `cd pruebas && npm install`.
 - Antes de publicar un cambio en la app, ejecutarlas; si algo sale ✗, no se publica. Al añadir una función, añadir sus comprobaciones (invariantes, no cifras de la demo, que cambian con la fecha).
 
 ## Pendiente antes de venderla

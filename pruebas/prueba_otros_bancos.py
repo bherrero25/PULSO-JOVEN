@@ -3,11 +3,11 @@ propuesta, se puede corregir viendo cómo se leerá, se recuerda para la próxim
 se lee solo; y desde la vista previa se pueden elegir las columnas a mano. Con sesión (Supabase simulado), el formato se
 guarda en la base de datos y vale en otro dispositivo; sin la tabla, se recuerda solo en el mismo dispositivo."""
 from playwright.sync_api import sync_playwright
-from comun import Resultado, Supabase, lanzar, pagina, con_sesion, foto, TMP
+from comun import Resultado, Supabase, lanzar, pagina, con_sesion, foto, TMP, hoy
 import datetime, pathlib
 
 res = Resultado('Extractos de cualquier banco')
-hoy = datetime.date.today()
+
 d = lambda n, sep='/': (hoy - datetime.timedelta(days=n)).strftime(f'%d{sep}%m{sep}%Y')
 
 # Banco desconocido: títulos que no dicen nada claro, separador «;», tildes en la codificación de Windows

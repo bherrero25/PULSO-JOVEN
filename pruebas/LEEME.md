@@ -44,6 +44,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 | `prueba_cuentas.py` | Varias cuentas: número del extracto, cuenta nueva, traspaso entre cuentas, cuenta al apuntar y filtro |
 | `prueba_modo_oscuro.py` | Modo oscuro: «Automático» sigue al sistema, «Claro»/«Oscuro» mandan y se recuerdan (también la barra del navegador), contraste del texto en oscuro y sin colores puestos a mano en la hoja de estilos |
 | `prueba_nombres.py` | Nombres limpios en la lista, concepto original al abrir, buscador y forma de pago al importar |
+| `prueba_preautorizacion.py` | Preautorizaciones: Apple Pay con lo bloqueado (100 €) y el banco con lo cobrado (42,30 €) quedan en un solo movimiento con su categoría; igual con un retenido; corregir el importe en la hoja (solo Apple Pay y a mano) |
 | `prueba_primeros.py` | Primeros pasos: bienvenida con la cuenta vacía, pasos que se marcan solos, botones, ocultar, sin tablas, demo y cuenta completa |
 | `prueba_icono.py` | Manifiesto e iconos |
 | `prueba_seguridad.py` | Conceptos, nombres y avisos con código dentro no se ejecutan en la app nueva, la antigua ni el informe |

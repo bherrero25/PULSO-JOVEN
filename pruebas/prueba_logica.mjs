@@ -342,6 +342,33 @@ prueba('forma de pago: lo importado antes como «transferencia» se enseña con 
   });
 }
 
+// ── Preautorizaciones: lo bloqueado al pagar (Apple Pay o retenido) y lo cobrado de verdad son el mismo pago ──
+{
+  const ap = (id, fecha, importe, descripcion, categoria = '🔧 Otros') => ({ id, fecha, importe, descripcion, tipo: 'gasto', categoria, medio: 'apple_pay', cuenta: 'apple_pay' });
+  const bk = (fecha, importe, descripcion, categoria = '⛽ Gasolina', extra = {}) => ({ fecha, importe, descripcion, tipo: 'gasto', categoria, medio: 'tarjeta', cuenta: 'bankinter', ...extra });
+  const txs = [ap(1, '2026-12-03', 100, 'Repsol', '⛽ Gasolina'), ap(2, '2026-12-04', 1, 'LIME*RIDE'), ap(3, '2026-12-05', 100, 'Mercadona Valencia', '🍔 Comida'),
+    ap(4, '2026-12-06', 12.5, 'Bar Pepe'), ap(5, '2026-12-07', 36.4, 'Ballenoil', '⛽ Gasolina'), ap(6, '2026-12-07', 80, 'Ballenoil', '⛽ Gasolina')];
+  const nuevos = [bk('2026-12-04', 42.3, 'COMPRA TARJ. 5402XXXXXXXX1234 REPSOL VALENCIA'), bk('2026-12-04', 3.4, 'COMPRA TARJ. 5402XXXX LIME RIDE', '🚇 Transporte'),
+    bk('2026-12-06', 20, 'COMPRA TARJ. 5402XXXX CAFETERIA VALENCIA', '🍔 Comida'), bk('2026-12-06', 14, 'BAR PEPE', '🍔 Comida'), bk('2026-12-08', 36.4, 'ES BALLENOIL VALENCIA')];
+  const r = L.emparejarApuntados(nuevos, txs, nuevos);
+  const par = id => r.pares.find(p => p.guardado.id === id);
+  prueba('preautorización: Apple Pay bloquea 100 € en la gasolinera y el banco cobra 42,30: es el mismo pago', () => { assert.ok(par(1)?.preautorizacion && par(1).seguro); assert.equal(par(1).banco.importe, 42.3); });
+  prueba('preautorización: 1 € para comprobar la tarjeta y luego se cobra más', () => assert.ok(par(2)?.preautorizacion && par(2).seguro));
+  prueba('preautorización: no junta sitios distintos aunque estén en la misma ciudad', () => assert.equal(par(3), undefined));
+  prueba('preautorización: si el banco cobra más de lo pagado con Apple Pay (y no era 1 €), no es una preautorización', () => assert.equal(par(4), undefined));
+  prueba('preautorización: con el mismo importe exacto gana el pago exacto, y el otro se queda', () => { assert.ok(par(5) && !par(5).preautorizacion); assert.equal(par(6), undefined); });
+  prueba('preautorización: lo que no se ha juntado entra como nuevo', () => assert.deepEqual(r.quedan.map(t => t.descripcion).sort(), ['BAR PEPE', 'COMPRA TARJ. 5402XXXX CAFETERIA VALENCIA']));
+  prueba('preautorización: lejos en el tiempo no se junta', () => assert.equal(L.emparejarApuntados([bk('2026-12-20', 42.3, 'REPSOL VALENCIA')], [txs[0]], [bk('2026-12-20', 42.3, 'REPSOL VALENCIA')]).pares.length, 0));
+  // Retenido de 100 € en el banco que se cobra por 42,30
+  const retenido = { id: 9, fecha: '2026-12-03', importe: 100, descripcion: 'REPSOL VALENCIA', tipo: 'gasto', categoria: '⛽ Gasolina', medio: 'apple_pay', cuenta: 'bankinter', pendiente: true };
+  const c = L.conciliarRetenidos([bk('2026-12-04', 42.3, 'COMPRA TARJ. 5402XXXX REPSOL VALENCIA')], [], [retenido], 'bankinter');
+  prueba('preautorización: un retenido de 100 € que se cobra por 42,30 pasa a ser ese cobro (no se borra ni se repite)', () => {
+    assert.equal(c.cobrados.length, 1); assert.equal(c.cobrados[0].ajuste, true); assert.equal(c.definitivos.length, 0); assert.equal(c.caducados.length, 0);
+  });
+  const sigue = L.conciliarRetenidos([bk('2026-12-04', 3, 'REPSOL TIENDA VALENCIA', '🍔 Comida')], [bk('2026-12-03', 100, 'REPSOL VALENCIA', '⛽ Gasolina', { pendiente: true })], [{ ...retenido }], 'bankinter');
+  prueba('preautorización: si el retenido sigue retenido en el extracto, otra compra en el mismo sitio no se lo queda', () => { assert.equal(sigue.cobrados.length, 0); assert.equal(sigue.definitivos.length, 1); });
+}
+
 for (const f of fallos) console.log(`  ✗ ${f}`);
 console.log(`${fallos.length ? '✗' : '✓'} Cálculos (logica.js): ${bien} comprobaciones bien, ${fallos.length} mal`);
 process.exit(fallos.length ? 1 : 0);

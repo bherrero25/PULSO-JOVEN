@@ -434,18 +434,42 @@ const normalizar = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' '
 export const claveMovimiento = t => `${t.fecha}|${normalizar(t.descripcion)}|${parseFloat(t.importe)}`;
 const diasEntre = (desde, hasta) => Math.round((new Date(hasta + 'T12:00:00') - new Date(desde + 'T12:00:00')) / 86400000);
 
+// ─── PREAUTORIZACIONES ───
+// En gasolineras de autoservicio, hoteles, cargadores o alquileres, al pagar se bloquea un importe (por ejemplo 100 €, o
+// 1 € para comprobar la tarjeta) y después se cobra lo de verdad. El pago de Apple Pay (o el retenido del banco) llega con
+// lo bloqueado y el cobro definitivo con otro importe: es el mismo pago si es del mismo sitio, el cobro llega entre `desde`
+// y 7 días después y no es mayor que lo bloqueado (salvo que lo bloqueado fuera 1 € o menos).
+const palabrasDe = s => new Set(String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9ñ]+/).filter(p => p.length >= 4));
+const GENERICAS = new Set('compra compras tarjeta tarj pago pagos apple google contactless estacion estaciones servicio servicios gasolinera gasolineras carburantes tienda online internet'.split(' '));
+// La marca: la primera palabra con significado del nombre limpio (no «compra», «estación»… ni la ciudad, que va detrás)
+const marcaDe = t => [...palabrasDe(nombreLimpio(t))].find(p => !GENERICAS.has(p)) || null;
+export const mismoSitio = (a, b) => { const m = marcaDe(a); return !!m && palabrasDe(`${nombreLimpio(b)} ${b.descripcion}`).has(m); };
+export function esPreautorizacion(bloqueado, cobrado, desde = -1) {
+  const d = diasEntre(bloqueado.fecha, cobrado.fecha), b = +bloqueado.importe, c = +cobrado.importe;
+  return bloqueado.tipo === 'gasto' && cobrado.tipo === 'gasto' && d >= desde && d <= 7 && Math.abs(b - c) >= 0.005 && (c < b || b <= 1) && mismoSitio(bloqueado, cobrado);
+}
+
 // Retenidos (movimientos que el banco aún no ha cobrado del todo). Al importar un extracto de una cuenta:
 // - un movimiento definitivo con el mismo importe y fecha entre 0 y 7 días después de un retenido guardado es ese retenido ya cobrado;
 // - los retenidos del archivo que ya estaban guardados como retenidos no se repiten;
 // - los retenidos guardados que ya no aparecen (ni cobrados ni retenidos) se quitan, si el archivo llega hasta su fecha.
 export function conciliarRetenidos(definitivos, retenidosArchivo, guardados, cuenta) {
   const libres = guardados.filter(t => t.pendiente && t.cuenta === cuenta);
-  const cobrados = [], sinRetener = [];
+  const enArchivo = new Set(retenidosArchivo.map(claveMovimiento));
+  const cobrados = [];
+  let sinRetener = [];
   definitivos.forEach(d => {
     const i = libres.findIndex(p => p.tipo === d.tipo && Math.abs(+p.importe - +d.importe) < 0.005 && diasEntre(p.fecha, d.fecha) >= 0 && diasEntre(p.fecha, d.fecha) <= 7);
     if (i >= 0) { cobrados.push({ retenido: libres[i], definitivo: d }); libres.splice(i, 1); } else sinRetener.push(d);
   });
-  const enArchivo = new Set(retenidosArchivo.map(claveMovimiento));
+  // Una preautorización (se retuvo, por ejemplo, 100 € en la gasolinera) que ya no sale como retenida y se ha cobrado por
+  // lo de verdad en el mismo sitio: es ese retenido, con el importe cobrado (`ajuste`)
+  sinRetener = sinRetener.filter(d => {
+    const i = libres.findIndex(p => !enArchivo.has(claveMovimiento(p)) && esPreautorizacion(p, d, 0));
+    if (i < 0) return true;
+    cobrados.push({ retenido: libres[i], definitivo: d, ajuste: true }); libres.splice(i, 1);
+    return false;
+  });
   const yaGuardados = new Set(libres.filter(p => enArchivo.has(claveMovimiento(p))).map(claveMovimiento));
   const ultimaFecha = [...definitivos, ...retenidosArchivo].reduce((m, t) => t.fecha > m ? t.fecha : m, '');
   return {
@@ -804,6 +828,13 @@ export function emparejarApuntados(nuevos, txs, extracto) {
         posibles.push({ i, j, exacto: mismoImporte, seguro: mismoImporte || (mismaCat && dif <= 0.2) || (generica && dif <= 0.1 && Math.abs(d) <= 5), puntos: Math.abs(d) / 3 + (mismoImporte ? 0 : 1 + dif * 4) - (mismaCat ? 3 : 0) - (comun ? 2 : 0) });
         return;
       }
+      if (g.cuenta === 'apple_pay' && !mismoImporte && esPreautorizacion(g, n)) {
+        // Lo bloqueado al pagar con Apple Pay y lo cobrado de verdad (ver esPreautorizacion). Seguro si lo bloqueado es una
+        // cantidad redonda (100 €, 30 €…), 1 € o menos, o es una gasolinera; si no, se pregunta.
+        const redondo = Math.abs(+g.importe - Math.round(+g.importe)) < 0.005 || +g.importe <= 1 || g.categoria === '⛽ Gasolina' || n.categoria === '⛽ Gasolina';
+        posibles.push({ i, j, exacto: false, seguro: redondo, preautorizacion: true, puntos: 4 + Math.abs(d) });
+        return;
+      }
       if (!mismoImporte || d < -3 || d > 7) return;
       const apuntado = esManual(g) || g.cuenta === 'apple_pay';
       posibles.push({ i, j, exacto: true, seguro: apuntado, puntos: Math.abs(d) + (g.medio && n.medio && g.medio !== n.medio ? 3 : 0) - (comun ? 3 : 0) + (apuntado ? 0 : 0.5) });
@@ -813,10 +844,10 @@ export function emparejarApuntados(nuevos, txs, extracto) {
   // frente a un previsto de importe parecido); después, las seguras; y entre iguales, las de menos puntos
   posibles.sort((a, b) => (b.exacto - a.exacto) || (b.seguro - a.seguro) || a.puntos - b.puntos);
   const usadosN = new Set(), usadosG = new Set(), pares = [];
-  posibles.forEach(({ i, j, seguro }) => {
+  posibles.forEach(({ i, j, seguro, preautorizacion }) => {
     if (usadosN.has(i) || usadosG.has(j)) return;
     usadosN.add(i); usadosG.add(j);
-    pares.push({ guardado: candidatos[j], banco: nuevos[i], seguro, previsto: candidatos[j].cuenta === CUENTA_PREVISTO, applePay: candidatos[j].cuenta === 'apple_pay' });
+    pares.push({ guardado: candidatos[j], banco: nuevos[i], seguro, previsto: candidatos[j].cuenta === CUENTA_PREVISTO, applePay: candidatos[j].cuenta === 'apple_pay', preautorizacion: !!preautorizacion });
   });
   pares.sort((a, b) => b.banco.fecha.localeCompare(a.banco.fecha));
   return { quedan: nuevos.filter((_, i) => !usadosN.has(i)), pares };

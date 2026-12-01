@@ -1,7 +1,7 @@
 // Movimientos: lista del mes con buscador y filtros; al tocar uno se puede cambiar su categoría, fecha o forma de pago
 
 import { ic } from '../iconos.js';
-import { esc, fmt, resumenMes, porRevisar, etiquetaDia, infoCategoria, CATEGORIAS, claveConcepto, MEDIOS, BD, esGasto, esIngreso, esBizum, CUENTA_MANUAL, esManual, cuentasBanco, cuentaManual, cuentaPrincipal, gemeloEnBanco, medioDe, propositoPaso, desglosar, partesDe, esDevolucion, gastosNetos } from '../logica.js';
+import { esc, fmt, resumenMes, porRevisar, etiquetaDia, infoCategoria, CATEGORIAS, claveConcepto, MEDIOS, BD, esGasto, esIngreso, esBizum, CUENTA_MANUAL, esManual, cuentasBanco, cuentaManual, cuentaPrincipal, gemeloEnBanco, medioDe, propositoPaso, desglosar, partesDe, esDevolucion, gastosNetos, sumar, esTraspaso } from '../logica.js';
 import { preguntarTraspaso, ajustarEfectivo } from './dinero.js';
 import { preguntarPaso } from './paso.js';
 import { sePuedeDividir, resumenPartes } from './dividir.js';
@@ -118,6 +118,7 @@ function abrirEdicion(ctx, t) {
         ${Object.entries(MEDIOS).map(([k, v]) => `<option value="${k}"${medioDe(t) === k ? ' selected' : ''}>${v}</option>`).join('')}
       </select></label>
     </div>
+    ${cambiarImporte(t)}
     ${paraQue(E, t)}
     ${dondeEsta(E, t)}
     ${sePuedeDividir(E, t) ? (partesDe(t).length
@@ -126,6 +127,15 @@ function abrirEdicion(ctx, t) {
           <button type="button" class="enlace" data-accion="dividir-mov" data-id="${esc(t.id)}">Cambiar</button></div>`
       : `<button type="button" class="boton suave peq" data-accion="dividir-mov" data-id="${esc(t.id)}">${ic('lista')}Dividir en partes</button>`) : ''}
     <button type="button" class="boton peligro peq" data-accion="borrar-mov" data-id="${esc(t.id)}">${ic('papelera')}Borrar movimiento</button>`, 'Editar movimiento');
+}
+
+// El importe de lo apuntado a mano o con Apple Pay se puede corregir (lo del banco, no: es lo que dice el extracto). Un pago de
+// Apple Pay puede ser lo que se bloqueó al pagar (preautorización) y no lo cobrado; al importar el extracto ya se corrige solo.
+const sePuedeCambiarImporte = t => (t.cuenta === 'apple_pay' || esManual(t)) && (t.tipo === 'gasto' || t.tipo === 'ingreso') && !esTraspaso(t);
+function cambiarImporte(t) {
+  if (!sePuedeCambiarImporte(t)) return '';
+  return `<label class="campo">Importe (€)<input type="number" inputmode="decimal" step="0.01" min="0.01" value="${+t.importe}" data-cambio="importe-mov" data-id="${esc(t.id)}"></label>
+    ${t.cuenta === 'apple_pay' && t.tipo === 'gasto' ? '<p class="nota" style="margin-top:-8px">¿Te cobraron otra cantidad? En gasolineras de autoservicio, hoteles o cargadores, al pagar se bloquea un importe (por ejemplo, 100 €) y después se cobra lo de verdad. Puedes cambiarlo aquí, o esperar a subir el extracto: se quedará con lo cobrado.</p>' : ''}`;
 }
 
 // Dinero de paso: para qué es (o si sale de tu dinero), con un botón para cambiarlo
@@ -201,6 +211,19 @@ export const acciones = {
 };
 
 export const cambios = {
+  'importe-mov': async (ctx, el) => {
+    const t = buscarTx(ctx.E, el.dataset.id);
+    const v = Math.round(parseFloat(String(el.value).replace(',', '.')) * 100) / 100;
+    if (!(v > 0)) { el.value = +t.importe; toast('Escribe un importe mayor que 0'); return; }
+    if (Math.abs(v - +t.importe) < 0.005) return;
+    const dividido = sumar(partesDe(t));
+    if (dividido > v + 0.005) { el.value = +t.importe; toast(`Está dividido en partes que suman ${fmt(dividido)}: cambia antes la división`); return; }
+    if (!await D.actualizarMovimientos([t.id], { importe: v }, 'cambiar el importe')) { el.value = +t.importe; return; }
+    t.importe = v;
+    toast(`Importe cambiado: ${fmt(v)}`);
+    ctx.pintar();
+    abrirEdicion(ctx, t);
+  },
   'filtro-cuenta': (ctx, el) => { ctx.E.filtroCuenta = el.value; ctx.pintar(); },
   'fecha-mov': async (ctx, el) => {
     const t = buscarTx(ctx.E, el.dataset.id);

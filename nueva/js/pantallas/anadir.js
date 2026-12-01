@@ -112,7 +112,7 @@ function extracto(E) {
         </div>
         ${imp.retenidosNuevos.length || imp.cobrados.length || imp.caducados.length ? `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:var(--texto-gris)">
           ${imp.retenidosNuevos.length ? `<span><b>${imp.retenidosNuevos.length} ${imp.retenidosNuevos.length === 1 ? 'retenido' : 'retenidos'}</b> (el banco aún no ${imp.retenidosNuevos.length === 1 ? 'lo ha' : 'los ha'} cobrado): ya ${imp.retenidosNuevos.length === 1 ? 'cuenta' : 'cuentan'} en tus gastos.</span>` : ''}
-          ${imp.cobrados.length ? `<span><b>${imp.cobrados.length} ${imp.cobrados.length === 1 ? 'retenido ya cobrado' : 'retenidos ya cobrados'}</b>: se ${imp.cobrados.length === 1 ? 'convierte' : 'convierten'} en el movimiento definitivo, con la categoría que tenía.</span>` : ''}
+          ${imp.cobrados.length ? `<span><b>${imp.cobrados.length} ${imp.cobrados.length === 1 ? 'retenido ya cobrado' : 'retenidos ya cobrados'}</b>: se ${imp.cobrados.length === 1 ? 'convierte' : 'convierten'} en el movimiento definitivo, con la categoría que tenía.${imp.cobrados.filter(c => c.ajuste).map(c => ` En «${esc(conceptoVisible(c.retenido))}» se retuvieron ${fmt(c.retenido.importe)} y se han cobrado ${fmt(c.definitivo.importe)} (preautorización): se queda lo cobrado.`).join('')}</span>` : ''}
           ${imp.caducados.length ? `<span><b>${imp.caducados.length} ${imp.caducados.length === 1 ? 'retenido que ya no aparece' : 'retenidos que ya no aparecen'}</b> (${imp.caducados.length === 1 ? 'anulado' : 'anulados'} o con otro importe): se ${imp.caducados.length === 1 ? 'quita' : 'quitan'}.</span>` : ''}
         </div>` : ''}
         ${bloquePares(pares, true)}${bloquePares(pares, false)}${bloqueTraspasos(E, imp.traspasos || [])}
@@ -228,7 +228,7 @@ function bloquePares(pares, seguros) {
     ${lista.map(x => { const { guardado: g, banco: b, unir, i } = x; return `<div style="border-top:1px solid var(--linea);margin-top:6px;padding-top:6px">
       <div class="fila" style="padding:4px 0">${ficha(infoCategoria(g.categoria), 'peq')}<span class="cuerpo"><span class="concepto" style="font-size:14px">${esc(conceptoVisible(b))}</span><span class="detalle">${fechaCorta(b.fecha)} · en el banco${b.pendiente ? ' <span class="retenido">Retenido</span>' : ''}</span></span>
         <span class="importe num${b.tipo === 'ingreso' ? ' positivo' : ''}" style="font-size:14px">${fmt(b.tipo === 'ingreso' ? +b.importe : -b.importe, true)}</span></div>
-      <label class="casilla" style="min-height:36px;font-size:13px"><input type="checkbox" data-cambio="par-unir" data-i="${i}"${unir ? ' checked' : ''}> <span>${x.previsto ? `Es lo previsto el ${fechaCorta(g.fecha)}: «${esc(conceptoVisible(g))}»${Math.abs(g.importe - b.importe) >= 0.005 ? ` (${fmt(g.importe)}; se queda el importe del banco)` : ''}` : `Es «${esc(conceptoVisible(g))}», ${x.applePay ? 'que entró con Apple Pay' : seguros ? 'que apuntaste' : 'que ya tenías,'} el ${fechaCorta(g.fecha)}`}</span></label>
+      <label class="casilla" style="min-height:36px;font-size:13px"><input type="checkbox" data-cambio="par-unir" data-i="${i}"${unir ? ' checked' : ''}> <span>${x.preautorizacion ? `Es «${esc(conceptoVisible(g))}», que entró con Apple Pay el ${fechaCorta(g.fecha)} por ${fmt(g.importe)}: era lo que se bloqueó al pagar (preautorización); se queda lo cobrado de verdad` : x.previsto ? `Es lo previsto el ${fechaCorta(g.fecha)}: «${esc(conceptoVisible(g))}»${Math.abs(g.importe - b.importe) >= 0.005 ? ` (${fmt(g.importe)}; se queda el importe del banco)` : ''}` : `Es «${esc(conceptoVisible(g))}», ${x.applePay ? 'que entró con Apple Pay' : seguros ? 'que apuntaste' : 'que ya tenías,'} el ${fechaCorta(g.fecha)}`}</span></label>
     </div>`; }).join('')}
   </div>`;
 }
@@ -366,7 +366,7 @@ export const acciones = {
     // Retenidos ya cobrados: pasan a ser el movimiento definitivo y conservan la categoría que se les hubiera dado
     let cobrados = 0;
     for (const { retenido, definitivo } of imp.cobrados) {
-      const cambios = { fecha: definitivo.fecha, descripcion: definitivo.descripcion, medio: retenido.medio === 'apple_pay' ? 'apple_pay' : definitivo.medio, pendiente: false };
+      const cambios = { fecha: definitivo.fecha, descripcion: definitivo.descripcion, importe: definitivo.importe, medio: retenido.medio === 'apple_pay' ? 'apple_pay' : definitivo.medio, pendiente: false };
       if (porRevisar(retenido, E.reglas) && !porRevisar(definitivo, E.reglas)) cambios.categoria = definitivo.categoria;
       if (await D.actualizarMovimientos([retenido.id], cambios, 'actualizar un movimiento retenido')) { Object.assign(retenido, cambios); cobrados++; }
     }

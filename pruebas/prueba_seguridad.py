@@ -82,8 +82,9 @@ with sync_playwright() as p:
 import json, os, re
 from comun import REPO, AQUI
 versiones = json.load(open(os.path.join(AQUI, 'package.json')))['dependencies']
-pagina_nueva = open(os.path.join(REPO, 'nueva', 'index.html'), encoding='utf-8').read()
-cargadas = dict(re.findall(r'cdn\.jsdelivr\.net/npm/((?:@[\w-]+/)?[\w.-]+)@([^/"]+)', pagina_nueva))
-res.comprobar(cargadas and all(versiones.get(lib) == v for lib, v in cargadas.items()), f'app nueva: librerías con versión fija y la misma que las pruebas ({cargadas})')
+for nombre in ('nueva/index.html', 'index.html', 'app.html', 'informe.html'):
+    html = open(os.path.join(REPO, nombre), encoding='utf-8').read()
+    cargadas = re.findall(r'cdn\.jsdelivr\.net/npm/((?:@[\w-]+/)?[\w.-]+)@([^/"]+)', html)
+    res.comprobar(cargadas and all(versiones.get(lib) == v for lib, v in cargadas), f'{nombre}: librerías con versión fija y la misma que las pruebas ({dict(cargadas)})')
 
 res.terminar([e for e in errores if 'status of 404' not in e and 'Failed to load resource' not in e])

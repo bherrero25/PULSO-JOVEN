@@ -114,5 +114,6 @@ Seguros, leasing, bonus anual, hipoteca, hijos ni patrimonio complejo.
 ## Convenciones
 
 - La app es para el público: cada solución debe servir a cualquier usuario y cualquier banco. Nada personalizado para una persona concreta (p. ej. su mensualidad) ni pensado solo para Bankinter, aunque sea el único banco probado.
+- Seguimiento en Notion: las mejoras pendientes están también como tareas en el Notion del propietario (base «✔️ Tareas», proyecto «Apps (pulso y sportmatch)», títulos «Pulso Joven: …»). Al publicar una mejora que esté ahí, marcar su tarea como «Completado 🙌» (y las casillas de dentro que ya estén hechas).
 - Commits en español y con formato convencional: `feat:`, `fix:`, `chore:`
 - Variables de entorno en `.env` (nunca commitear)

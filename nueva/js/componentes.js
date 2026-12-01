@@ -85,7 +85,7 @@ export function filaMovimiento(t, E, detalle) {
 }
 
 export function barraPresupuesto(p, ritmo) {
-  const color = p.estado === 'superado' ? 'var(--critico)' : p.estado === 'cuidado' ? 'var(--aviso)' : 'var(--tinta)';
+  const color = p.estado === 'superado' ? 'var(--critico)' : p.estado === 'cuidado' ? 'var(--aviso)' : 'var(--acento)';
   return `<div class="progreso"><i style="width:${Math.min(p.pct, 100)}%;background:${color}"></i>${ritmo.abierto ? `<span class="marca-ritmo" style="left:${ritmo.dia / ritmo.dias * 100}%" title="Dónde deberías ir hoy"></span>` : ''}</div>`;
 }
 export const textoEstado = p => p.estado === 'superado' ? `Superado · ${p.pct} %` : p.estado === 'cuidado' ? `Cuidado · ${p.pct} %` : `${p.pct} %`;

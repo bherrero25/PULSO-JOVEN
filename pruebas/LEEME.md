@@ -42,6 +42,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 | `prueba_fin_de_mes.py` | ¿Llego a fin de mes?: línea en el balance de Inicio que lleva a Resumen, semáforo, misma cifra en los dos sitios, fijos pendientes, mes pasado y pocos datos |
 | `prueba_fijos.py` | Movimientos fijos: configurarlos, crear el previsto sin repetir y juntarlo con el real |
 | `prueba_cuentas.py` | Varias cuentas: número del extracto, cuenta nueva, traspaso entre cuentas, cuenta al apuntar y filtro |
+| `prueba_modo_oscuro.py` | Modo oscuro: «Automático» sigue al sistema, «Claro»/«Oscuro» mandan y se recuerdan (también la barra del navegador), contraste del texto en oscuro y sin colores puestos a mano en la hoja de estilos |
 | `prueba_nombres.py` | Nombres limpios en la lista, concepto original al abrir, buscador y forma de pago al importar |
 | `prueba_primeros.py` | Primeros pasos: bienvenida con la cuenta vacía, pasos que se marcan solos, botones, ocultar, sin tablas, demo y cuenta completa |
 | `prueba_icono.py` | Manifiesto e iconos |

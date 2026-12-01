@@ -106,11 +106,11 @@ export function infoCategoria(valor) {
 }
 export const colorCategoria = c => c.color || GRIS;
 export function tinteCategoria(c) {
-  if (c.tipo === 'ingreso') return 'rgba(0,99,0,0.10)';
-  if (c.tipo === 'ambos') return 'rgba(42,120,214,0.12)';
-  if (!c.color) return 'rgba(17,20,24,0.07)';
+  if (c.tipo === 'ingreso') return 'var(--ficha-ingreso)';
+  if (c.tipo === 'ambos') return 'var(--ficha-ambos)';
+  if (!c.color) return 'var(--ficha-neutra)';
   const [r, g, b] = [1, 3, 5].map(i => parseInt(c.color.slice(i, i + 2), 16));
-  return `rgba(${r},${g},${b},0.15)`;
+  return `rgba(${r},${g},${b},var(--alfa-ficha))`; // más intenso en modo oscuro
 }
 
 // ─── DINERO DEL MES ───

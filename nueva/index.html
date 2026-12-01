@@ -16,6 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/estilos.css">
+<!-- Modo oscuro elegido en «Tu cuenta» (o el del sistema), antes de pintar nada: así no hay destello en blanco (ver js/tema.js) -->
+<script>try{var t=localStorage.getItem('pj_tema'),o=t==='oscuro'||(t!=='claro'&&matchMedia('(prefers-color-scheme: dark)').matches);if(t==='claro'||t==='oscuro')document.documentElement.dataset.tema=t;document.querySelector('meta[name="theme-color"]').content=o?'#0E1013':'#F4F5F7'}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>

@@ -110,7 +110,7 @@ function extracto(E) {
           <div class="dato"><small style="color:var(--texto-3)">Nuevos</small><b class="num">${nNuevos}</b></div>
           <div class="dato"><small style="color:var(--texto-3)">Ya estaban</small><b class="num">${imp.yaEstaban}</b></div>
         </div>
-        ${imp.retenidosNuevos.length || imp.cobrados.length || imp.caducados.length ? `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:#33393F">
+        ${imp.retenidosNuevos.length || imp.cobrados.length || imp.caducados.length ? `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:var(--texto-gris)">
           ${imp.retenidosNuevos.length ? `<span><b>${imp.retenidosNuevos.length} ${imp.retenidosNuevos.length === 1 ? 'retenido' : 'retenidos'}</b> (el banco aún no ${imp.retenidosNuevos.length === 1 ? 'lo ha' : 'los ha'} cobrado): ya ${imp.retenidosNuevos.length === 1 ? 'cuenta' : 'cuentan'} en tus gastos.</span>` : ''}
           ${imp.cobrados.length ? `<span><b>${imp.cobrados.length} ${imp.cobrados.length === 1 ? 'retenido ya cobrado' : 'retenidos ya cobrados'}</b>: se ${imp.cobrados.length === 1 ? 'convierte' : 'convierten'} en el movimiento definitivo, con la categoría que tenía.</span>` : ''}
           ${imp.caducados.length ? `<span><b>${imp.caducados.length} ${imp.caducados.length === 1 ? 'retenido que ya no aparece' : 'retenidos que ya no aparecen'}</b> (${imp.caducados.length === 1 ? 'anulado' : 'anulados'} o con otro importe): se ${imp.caducados.length === 1 ? 'quita' : 'quitan'}.</span>` : ''}
@@ -188,7 +188,7 @@ function asistenteColumnas(E) {
 
 // De qué cuenta es el extracto: se pregunta si hay dudas; una cuenta nueva se puede nombrar
 function bloqueCuenta(d) {
-  const caja = 'background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:#33393F';
+  const caja = 'background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:var(--texto-gris)';
   const eleccion = d.preguntar ? `<label class="campo" style="gap:4px">¿De qué cuenta es?<select data-cambio="cuenta-extracto">
       ${d.opciones.map(o => `<option value="${esc(o.clave)}"${!d.nueva && o.clave === d.clave ? ' selected' : ''}>${esc(o.nombre)}</option>`).join('')}
       <option value="__nueva"${d.nueva ? ' selected' : ''}>Una cuenta nueva</option></select></label>` : '';
@@ -204,7 +204,7 @@ function bloqueTraspasos(E, lista) {
   if (!lista.length) return '';
   const nombre = clave => (E.cuentas || []).find(c => c.clave === clave)?.nombre || nombreCuenta(clave);
   const n = lista.length;
-  return `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:#33393F">
+  return `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:var(--texto-gris)">
     <span><b>${n === 1 ? 'Un traspaso entre tus cuentas' : `${n} traspasos entre tus cuentas`}</b>: no ${n === 1 ? 'cuenta' : 'cuentan'} como gasto ni como ingreso.</span>
     ${lista.map(({ nuevo: t, guardado: g, unir }, i) => `<div style="border-top:1px solid var(--linea);margin-top:6px;padding-top:6px">
       <div class="fila" style="padding:4px 0">${ficha(infoCategoria(BD.TRASPASO), 'peq')}<span class="cuerpo"><span class="concepto" style="font-size:14px">${esc(conceptoVisible(t))}</span><span class="detalle">${fechaCorta(t.fecha)}</span></span>
@@ -223,7 +223,7 @@ function bloquePares(pares, seguros) {
   const intro = seguros
     ? `<b>${n === 1 ? 'Ya lo tenías apuntado' : `${n} ya los tenías apuntados`}</b>: no se ${n === 1 ? 'repite' : 'repiten'}. ${n === 1 ? 'Se queda' : 'Se quedan'} con tu categoría y ${n === 1 ? 'toma' : 'toman'} la fecha, el concepto y el importe del banco.`
     : `<b>${n === 1 ? '¿Ya lo tenías?' : `${n} posibles repetidos`}</b> Se ${n === 1 ? 'parece' : 'parecen'} a algo que ya tenías guardado (importe y fecha parecidos). ${n === 1 ? 'Márcalo si es' : 'Marca los que sean'} lo mismo y no se ${n === 1 ? 'repetirá' : 'repetirán'}; si no, ${n === 1 ? 'entra' : 'entran'} como ${n === 1 ? 'nuevo' : 'nuevos'}.`;
-  return `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:#33393F">
+  return `<div style="background:var(--fondo);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;color:var(--texto-gris)">
     <span>${intro}</span>
     ${lista.map(x => { const { guardado: g, banco: b, unir, i } = x; return `<div style="border-top:1px solid var(--linea);margin-top:6px;padding-top:6px">
       <div class="fila" style="padding:4px 0">${ficha(infoCategoria(g.categoria), 'peq')}<span class="cuerpo"><span class="concepto" style="font-size:14px">${esc(conceptoVisible(b))}</span><span class="detalle">${fechaCorta(b.fecha)} · en el banco${b.pendiente ? ' <span class="retenido">Retenido</span>' : ''}</span></span>
@@ -544,7 +544,7 @@ function hojaApplePay(codigo) {
       <code style="flex:1;min-width:0;font-size:12px;word-break:break-all;user-select:all">${esc(valor)}</code>
       <button type="button" class="boton peq" style="height:36px;font-size:13px;padding:0 12px;flex-shrink:0" data-accion="copiar" data-texto="${esc(valor)}" data-que="${que}">Copiar</button>
     </div></div>`;
-  const paso = (n, html) => `<div style="display:flex;gap:10px"><b class="num" style="width:24px;height:24px;border-radius:12px;background:var(--tinta);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${n}</b><div style="font-size:14px;line-height:1.5;min-width:0;flex:1">${html}</div></div>`;
+  const paso = (n, html) => `<div style="display:flex;gap:10px"><b class="num" style="width:24px;height:24px;border-radius:12px;background:var(--boton);color:var(--boton-texto);font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${n}</b><div style="font-size:14px;line-height:1.5;min-width:0;flex:1">${html}</div></div>`;
   abrirHoja(`${cabeceraHoja('Atajo de Apple Pay', 'Se configura una sola vez · iOS 17 o posterior')}
     ${paso(1, 'Abre la app <b>Atajos</b>, ve a la pestaña <b>Automatización</b> y pulsa <b>+</b> (Nueva automatización).')}
     ${paso(2, 'Elige <b>Wallet</b> (en versiones anteriores, <b>Transacción</b>). Marca tus tarjetas, elige <b>Ejecutar inmediatamente</b> y pulsa <b>Siguiente</b>.')}

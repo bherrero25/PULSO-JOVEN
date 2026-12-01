@@ -78,8 +78,8 @@ export function metas(E) {
       </div>
       <div class="progreso gruesa" style="height:10px;border-radius:5px"><i style="width:${plan.pct}%${hecha ? ';background:#7FA80F' : ''}"></i></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--texto-2)"><span class="num">${fmt0(m.ahorrado)} ahorrados</span><span class="num">Meta: ${fmt0(m.objetivo)}</span></div>
-      ${hecha ? `<div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;background:#F1FAD6;font-size:14px;font-weight:600">${ic('ok')}¡Conseguida!</div>` : `
-        ${plan.plan ? `<span style="font-size:13px;color:#33393F">${plan.plan}</span>` : ''}
+      ${hecha ? `<div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;background:var(--lima-fondo);font-size:14px;font-weight:600">${ic('ok')}¡Conseguida!</div>` : `
+        ${plan.plan ? `<span style="font-size:13px;color:var(--texto-gris)">${plan.plan}</span>` : ''}
         <div style="display:flex;gap:8px">
           <button type="button" class="boton suave peq" style="flex:1;font-size:14px" data-accion="aportar-rapido" data-id="${esc(m.id)}" data-cantidad="10">+ 10 €</button>
           <button type="button" class="boton suave peq" style="flex:1;font-size:14px" data-accion="aportar-rapido" data-id="${esc(m.id)}" data-cantidad="50">+ 50 €</button>
@@ -89,7 +89,7 @@ export function metas(E) {
     </article>`;
   }).join('')}
   </div>
-  <button type="button" class="boton suave" style="border:1.5px dashed #C9CED6;background:transparent" data-accion="nueva-meta">${ic('mas')}Nueva meta</button>`;
+  <button type="button" class="boton suave" style="border:1.5px dashed var(--borde-discontinuo);background:transparent" data-accion="nueva-meta">${ic('mas')}Nueva meta</button>`;
 }
 const fechaLarga = f => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -113,9 +113,9 @@ export function inversion(E) {
   <div id="inv-resultado" style="display:flex;flex-direction:column;gap:12px">${resultadoInversion(v)}</div>
   <section class="tarjeta" aria-label="Ajustes" style="gap:14px">
     <label class="campo" style="font-size:14px;color:var(--texto)"><span style="display:flex;justify-content:space-between"><span>Cada mes</span><b class="num" id="inv-mensual-txt">${v.mensual} €</b></span>
-      <input type="range" min="10" max="500" step="10" value="${v.mensual}" data-entrada="inv-mensual" style="accent-color:var(--tinta);height:28px"></label>
+      <input type="range" min="10" max="500" step="10" value="${v.mensual}" data-entrada="inv-mensual" style="accent-color:var(--acento);height:28px"></label>
     <label class="campo" style="font-size:14px;color:var(--texto)"><span style="display:flex;justify-content:space-between"><span>Durante</span><b class="num" id="inv-anos-txt">${v.anos} años</b></span>
-      <input type="range" min="1" max="40" step="1" value="${v.anos}" data-entrada="inv-anos" style="accent-color:var(--tinta);height:28px"></label>
+      <input type="range" min="1" max="40" step="1" value="${v.anos}" data-entrada="inv-anos" style="accent-color:var(--acento);height:28px"></label>
     <div class="rejilla-cats" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-label="Perfil">
       ${PERFILES.map(([k, n, t]) => `<button type="button" data-accion="inv-perfil" data-valor="${k}" aria-pressed="${v.perfil === k}"><b style="font-size:13px">${n}</b><span class="num nota">${t} % al año</span></button>`).join('')}
     </div>
@@ -142,11 +142,11 @@ function resultadoInversion(v) {
     </section>
     <section class="tarjeta" aria-label="Evolución" style="gap:10px">
       <svg viewBox="0 0 320 140" role="img" aria-label="Aportas ${fmt0(aportado)} y los intereses suman ${fmt0(total - aportado)}" style="width:100%;height:auto;display:block">
-        <line x1="0" y1="130" x2="320" y2="130" stroke="#C3C2B7"/><line x1="0" y1="70" x2="320" y2="70" stroke="#ECECE8"/><line x1="0" y1="10" x2="320" y2="10" stroke="#ECECE8"/>
+        <line x1="0" y1="130" x2="320" y2="130" style="stroke:var(--rejilla-base)"/><line x1="0" y1="70" x2="320" y2="70" style="stroke:var(--rejilla)"/><line x1="0" y1="10" x2="320" y2="10" style="stroke:var(--rejilla)"/>
         <path d="${areaGan}" fill="#1baf7a" fill-opacity=".85"/><path d="${areaAp}" fill="#2a78d6" fill-opacity=".9"/>
-        <path d="M${pts.map(p => `${p[0]},${p[2]}`).join(' L')}" fill="none" stroke="#111418" stroke-width="2"/>
+        <path d="M${pts.map(p => `${p[0]},${p[2]}`).join(' L')}" fill="none" style="stroke:var(--acento)" stroke-width="2"/>
       </svg>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#6E6D68"><span>Hoy</span><span>Año ${Math.round(v.anos / 2)}</span><span>Año ${v.anos}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--eje)"><span>Hoy</span><span>Año ${Math.round(v.anos / 2)}</span><span>Año ${v.anos}</span></div>
       <div class="leyenda"><span><i class="cuadro" style="background:#2a78d6"></i>Lo que aportas</span><span><i class="cuadro" style="background:#1baf7a"></i>Lo que generan los intereses</span></div>
     </section>`;
 }

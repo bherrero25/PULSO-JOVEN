@@ -16,6 +16,7 @@ import * as primeros from './pantallas/primeros.js';
 import * as paso from './pantallas/paso.js';
 import * as dividir from './pantallas/dividir.js';
 import * as suscripciones from './pantallas/suscripciones.js';
+import * as tema from './tema.js';
 
 // Estado de la app: datos de la persona y lo que tiene elegido en pantalla
 const E = {
@@ -190,6 +191,7 @@ const generales = {
   'demo': () => empezarDemo(),
   'reintentar': () => empezar(E.usuario),
   'cuenta': () => abrirHoja(`${cabeceraHoja(esc(E.nombre), D.enDemo() ? 'Modo demo' : esc(E.usuario.email))}
+      ${tema.selectorTema()}
       <a href="../app.html" class="boton suave peq">Abrir la versión anterior de la app</a>
       <button type="button" class="boton peligro peq" data-accion="salir">${ic('salir')}${D.enDemo() ? 'Salir de la demo' : 'Cerrar sesión'}</button>`, 'Tu cuenta'),
   'salir': async () => {
@@ -199,7 +201,7 @@ const generales = {
 };
 
 const ctx = { E, pintar };
-const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones };
+const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones };
 const ENTRADAS = { ...movimientos.entradas, ...anadir.entradas, ...planes.entradas };
 const CAMBIOS = { ...movimientos.cambios, ...anadir.cambios, ...dinero.cambios, ...dividir.cambios };
 

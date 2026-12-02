@@ -39,7 +39,8 @@
 
   <section class="tarjeta">
     <h2>Quién es responsable</h2>
-    <p>Responsable de tus datos: <b data-legal="responsable"></b>. Para cualquier duda o para ejercer tus derechos, escribe a <b data-legal="contacto"></b>.</p>
+    <p data-si="con-contacto" hidden>Responsable de tus datos: <b data-legal="responsable"></b>. Para cualquier duda o para ejercer tus derechos, escribe a <b data-legal="contacto"></b>.</p>
+    <p data-si="sin-contacto" hidden>Pulso Joven está en pruebas y, por ahora, solo la usan personas invitadas. Antes de abrirla al público, aquí aparecerán quién es responsable de tus datos y un email de contacto. Mientras tanto, para cualquier duda o para ejercer tus derechos, habla con quien te invitó a la app.</p>
   </section>
 
   <section class="tarjeta">
@@ -102,9 +103,11 @@
   <a href="./" class="nota">← Volver a la app</a>
 </main>
 <script type="module">
-  import { RESPONSABLE, CONTACTO, EDAD_MINIMA, ACTUALIZADO } from './js/legal.js';
-  const valores = { responsable: RESPONSABLE, contacto: CONTACTO, edad: String(EDAD_MINIMA), actualizado: ACTUALIZADO };
+  import { RESPONSABLE, CONTACTO, EDAD_MINIMA, ACTUALIZADO, A_QUIEN_ESCRIBIR } from './js/legal.js';
+  const valores = { responsable: RESPONSABLE, contacto: A_QUIEN_ESCRIBIR, edad: String(EDAD_MINIMA), actualizado: ACTUALIZADO };
   document.querySelectorAll('[data-legal]').forEach(el => { el.textContent = valores[el.dataset.legal] ?? ''; });
+  // Con responsable y contacto, se dicen; mientras la app está en pruebas (sin ellos), se explica a quién preguntar
+  document.querySelector(`[data-si="${RESPONSABLE && CONTACTO ? 'con-contacto' : 'sin-contacto'}"]`).hidden = false;
 </script>
 </body>
 </html>

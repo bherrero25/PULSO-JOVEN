@@ -110,11 +110,15 @@ with sync_playwright() as p:
     res.comprobar('En la demo no se borra nada' in pg.inner_text('#toast') and pg.is_visible('.saludo'), 'en la demo no se borra nada')
 
     # ── Privacidad ──
-    pg.goto('http://pulso.prueba/nueva/privacidad.html'); pg.wait_for_selector('[data-legal="contacto"]'); pg.wait_for_timeout(300)
+    pg.goto('http://pulso.prueba/nueva/privacidad.html'); pg.wait_for_selector('[data-si]:not([hidden])'); pg.wait_for_timeout(300)
     texto = pg.inner_text('main')
     res.comprobar('Tus derechos' in texto and 'Condiciones de uso' in texto and 'Agencia Española de Protección de Datos' in texto, 'la página de privacidad explica los datos, los derechos y las condiciones')
     foto(pg, 'rg04_privacidad')
-    res.comprobar('PENDIENTE' not in texto and pg.inner_text('[data-legal="contacto"] >> nth=0').strip() != '', 'dice quién es responsable y cómo contactar (rellenar nueva/js/legal.js antes de publicar)')
+    res.comprobar(not re.search(r'PENDIENTE|null|undefined', texto) and pg.locator('[data-si]:visible').count() == 1, 'dice quién es responsable y cómo contactar, o, mientras está en pruebas, que se hable con quien te invitó')
+    res.comprobar(all(x.strip() for x in pg.locator('[data-legal]:visible').all_text_contents()), 'nunca deja huecos donde va el contacto, la edad o la fecha')
+    edad = re.search(r'(\d+) años o más', texto)
+    pg.goto('http://pulso.prueba/nueva/'); pg.wait_for_selector('.entrar'); pg.click('[data-accion="modo-entrar"][data-valor="crear"]')
+    res.comprobar(edad and f'Tengo {edad.group(1)} años o más' in pg.inner_text('#form-entrar'), 'la edad mínima es la misma al crear la cuenta y en las condiciones')
     b.close()
 
 res.terminar(errores)

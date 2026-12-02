@@ -1,13 +1,13 @@
 // Tus datos (RGPD): descargar todo lo tuyo (JSON completo o los movimientos para Excel) y borrarlo, desde «Tu cuenta».
 // Borrar usa pj_borrar_mis_datos (sql/2026-12-borrar-datos.sql); la cuenta de acceso no se borra (el proyecto de Supabase
-// la comparte con otra app): para eso, se escribe al contacto de legal.js.
+// la comparte con otra app): para eso, se escribe al contacto de legal.js (o, mientras no lo hay, a quien te invitó).
 
 import { ic } from '../iconos.js';
 import { esc, infoCategoria, formaDePago, propositoPaso, partesDe, esManual, destinoManual, nombreCuenta, hoyISO } from '../logica.js';
 import { conceptoVisible } from '../componentes.js';
 import { resumenPartes } from './dividir.js';
 import { abrirHoja, cerrarHoja, cabeceraHoja, toast } from '../ui.js';
-import { CONTACTO } from '../legal.js';
+import { A_QUIEN_ESCRIBIR } from '../legal.js';
 import * as D from '../datos.js';
 
 export const bloque = () => `<div class="campo"><span>Tus datos</span>
@@ -63,7 +63,7 @@ function hojaBorrar() {
       <span class="texto-2">¿Quieres guardar una copia antes?</span><button type="button" class="enlace" data-accion="descargar-datos">Descargar</button></div>
     <label class="campo">Para confirmar, escribe BORRAR<input type="text" id="borrar-confirmacion" data-entrada="borrar-confirmacion" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
     <button type="button" class="boton peligro" id="boton-borrar" data-accion="confirmar-borrado" disabled>${ic('papelera')}Borrar mis datos</button>
-    <p class="nota">Tu usuario para entrar (email y contraseña) no se borra con esto. Si quieres borrarlo también, escribe a ${esc(CONTACTO)}.</p>`, 'Borrar mis datos');
+    <p class="nota">Tu usuario para entrar (email y contraseña) no se borra con esto. Si quieres borrarlo también, escribe a ${esc(A_QUIEN_ESCRIBIR)}.</p>`, 'Borrar mis datos');
 }
 
 export const acciones = {
@@ -98,7 +98,7 @@ export const acciones = {
     const total = Object.values(r.borradas).reduce((s, n) => s + Number(n || 0), 0);
     // Lo que la app guarda en este dispositivo (salvo la apariencia) también se va
     try { Object.keys(localStorage).filter(k => k.startsWith('pj_') && k !== 'pj_tema').forEach(k => localStorage.removeItem(k)); } catch { /* sin almacenamiento */ }
-    try { sessionStorage.setItem('pj_aviso_entrar', `Hemos borrado todos tus datos de Pulso Joven (${total} registros). Tu usuario para entrar sigue existiendo; si quieres borrarlo también, escribe a ${CONTACTO}.`); } catch { /* sin almacenamiento */ }
+    try { sessionStorage.setItem('pj_aviso_entrar', `Hemos borrado todos tus datos de Pulso Joven (${total} registros). Tu usuario para entrar sigue existiendo; si quieres borrarlo también, escribe a ${A_QUIEN_ESCRIBIR}.`); } catch { /* sin almacenamiento */ }
     await D.salir();
     location.href = location.pathname;
   }

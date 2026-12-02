@@ -158,6 +158,34 @@ export async function clavesGuardadas(txsEnPantalla) {
   return new Set(filas.map(claveMovimiento));
 }
 
+// ─── TUS DATOS (RGPD) ───
+// Todo lo tuyo de cada tabla de Pulso Joven, para descargarlo (las tablas que aún no existen se saltan). El código del atajo
+// de Apple Pay no va: es una llave para apuntar pagos, no un dato tuyo.
+const TABLAS_TUYAS = [
+  ['pj_transacciones', q => q.order('fecha').order('id')], ['pj_cuentas', q => q.order('creada').order('id')],
+  ['pj_presupuestos', q => q.order('mes').order('id')], ['pj_metas', q => q.order('created_at').order('id')],
+  ['pj_fijos', q => q.order('creado').order('id')], ['pj_reglas_categoria', q => q.order('concepto')],
+  ['pj_formatos_extracto', q => q.order('firma').order('id')]
+];
+export async function exportarDatos(E) {
+  if (demo) return { pj_transacciones: E.txs, pj_cuentas: E.cuentas || [], pj_presupuestos: E.presupuestos, pj_metas: E.metas, pj_fijos: E.fijos || [] };
+  const tablas = {};
+  for (const [nombre, ordenar] of TABLAS_TUYAS) {
+    try { tablas[nombre] = await leerTodas(() => ordenar(sb.from(nombre).select('*').eq('user_id', uid))); }
+    catch (error) { if (faltaTabla(error)) continue; avisarError(error, 'descargar tus datos'); return null; }
+  }
+  return tablas;
+}
+
+// Borra de golpe todo lo tuyo de Pulso Joven (sql/2026-12-borrar-datos.sql). { falta: true } si aún no existe la función.
+export async function borrarMisDatos() {
+  if (demo) return { demo: true };
+  const { data, error } = await sb.rpc('pj_borrar_mis_datos');
+  if (error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''))) return { falta: true };
+  if (avisarError(error, 'borrar tus datos')) return null;
+  return { borradas: data || {} };
+}
+
 // ─── ESCRITURA ───
 // Todas devuelven la fila guardada (o true) si fue bien, y null si falló (con el aviso ya mostrado)
 export async function insertarMovimiento(tx) {

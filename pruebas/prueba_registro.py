@@ -34,6 +34,12 @@ with sync_playwright() as p:
             pg.goto('http://pulso.prueba/' + url)
             pg.click(pestaña)
             pg.fill(c_nombre, 'Lucía'); pg.fill(c_email, 'nueva@ejemplo.com'); pg.fill(c_pass, 'secreto123')
+            if app == 'nueva':  # la app nueva pide aceptar la privacidad y las condiciones (y la edad mínima)
+                if caso == 'entra_directa':
+                    pg.click(boton); pg.wait_for_timeout(400)
+                    res.comprobar('acepta' in (pg.text_content(mensaje) or '') and 'url' not in enviado, 'nueva: sin marcar la casilla de la privacidad no crea la cuenta')
+                    res.comprobar(pg.get_attribute('#form-entrar a[href="privacidad.html"]', 'target') == '_blank', 'nueva: la casilla enlaza a la privacidad y las condiciones')
+                pg.check('#acc-acepto')
             pg.click(boton); pg.wait_for_timeout(1500)
             texto = pg.text_content(mensaje) or '' if pg.query_selector(mensaje) else ''
             if caso == 'entra_directa':

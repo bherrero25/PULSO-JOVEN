@@ -100,6 +100,7 @@ class Supabase:
         self.fallar = False   # True: las escrituras responden «sesión caducada» (401)
         self.lecturas = {}    # páginas leídas por tabla
         self.rechazar = None  # función(tabla, fila) → (código, mensaje) si la base de datos no acepta esa fila (una regla «check»…)
+        self.funciones = {}   # {nombre: función(argumentos) → respuesta} para las llamadas /rpc/nombre; las demás, «no existe» (PGRST202)
 
     @staticmethod
     def filtrar(filas, params):
@@ -117,6 +118,11 @@ class Supabase:
         req = r.request
         if req.method == 'OPTIONS': return r.fulfill(status=204, headers=CORS)
         u = urllib.parse.urlparse(req.url); tabla = u.path.rsplit('/', 1)[-1]; params = urllib.parse.parse_qs(u.query)
+        if '/rpc/' in u.path:
+            if tabla not in self.funciones:
+                return r.fulfill(status=404, headers=CORS, content_type='application/json', body=json.dumps({'code': 'PGRST202', 'message': f'Could not find the function public.{tabla} without parameters in the schema cache'}))
+            self.log.append(f'RPC {tabla} {req.post_data or ""}')
+            return r.fulfill(status=200, headers=CORS, content_type='application/json', body=json.dumps(self.funciones[tabla](json.loads(req.post_data or '{}'))))
         if tabla not in self.tablas:
             return r.fulfill(status=404, headers=CORS, content_type='application/json', body=json.dumps({'code': 'PGRST205', 'message': f"Could not find the table 'public.{tabla}'"}))
         if self.sin_columna and tabla == self.sin_columna[0] and self.sin_columna[1] in params.get('select', [''])[0]:
@@ -160,12 +166,14 @@ class Supabase:
         return [l for l in self.log if que in l]
 
 
-def con_sesion(pg, base):
-    """Abre la app con una sesión iniciada y `base` (Supabase) contestando en lugar del servidor real."""
+def con_sesion(pg, base, una_vez=False):
+    """Abre la app con una sesión iniciada y `base` (Supabase) contestando en lugar del servidor real.
+    Con una_vez=True la sesión se pone solo al abrir la pestaña: si la app la cierra, al recargar ya no vuelve."""
     pg.unroute(SUPABASE + '/**')
     pg.route(SUPABASE + '/rest/**', base.responder)
     pg.route(SUPABASE + '/auth/**', lambda r: r.fulfill(status=200, headers=CORS, content_type='application/json', body=json.dumps(SESION['user'])))
-    pg.add_init_script(f"localStorage.setItem('sb-tqjukdleqgbpseaipfel-auth-token', {json.dumps(json.dumps(SESION))})")
+    poner = f"localStorage.setItem('sb-tqjukdleqgbpseaipfel-auth-token', {json.dumps(json.dumps(SESION))})"
+    pg.add_init_script(f"if (!sessionStorage.getItem('prueba_sesion')) {{ {poner}; sessionStorage.setItem('prueba_sesion', '1'); }}" if una_vez else poner)
 
 
 # ─── EXTRACTOS DE PRUEBA (formato de Bankinter: el único probado con archivos reales) ───

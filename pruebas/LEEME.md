@@ -23,6 +23,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 |---|---|
 | `prueba_logica.mjs` | Los cálculos sin navegador: previsión de fin de mes, lectura de CSV, importes, fechas y formatos de cualquier banco, dinero de paso, traspasos, juntar lo apuntado con el extracto, varias cuentas, número de cuenta del extracto, «Tu dinero», movimientos fijos, nombres limpios y forma de pago |
 | `prueba_recorrido.py` | Todas las pantallas en móvil y ordenador (demo): clasificar, buscar, apuntar, importar, resumen, presupuesto, metas, inversión |
+| `prueba_rgpd.py` | Tus datos: descargar (JSON solo con lo tuyo y sin el código del atajo; CSV con «;», coma decimal y sin fórmulas), borrar (escribir BORRAR, sin el texto SQL avisa, borra solo lo tuyo, limpia el dispositivo salvo la apariencia y vuelve a entrar con el aviso), la demo no borra, y la página de privacidad con el responsable y el contacto |
 | `prueba_sesion.py` | Con sesión: más de 1.000 movimientos, reglas aprendidas, altas, presupuestos y aviso si falla al guardar |
 | `prueba_registro.py` | «Crear cuenta» en la app nueva y en la antigua con las tres respuestas de Supabase |
 | `prueba_tu_dinero.py` | Cuentas, lo apuntado después del extracto, el desglose, el saldo al importar y sin la tabla de cuentas |
@@ -48,7 +49,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 | `prueba_primeros.py` | Primeros pasos: bienvenida con la cuenta vacía, pasos que se marcan solos, botones, ocultar, sin tablas, demo y cuenta completa |
 | `prueba_icono.py` | Manifiesto e iconos |
 | `prueba_seguridad.py` | Conceptos, nombres y avisos con código dentro no se ejecutan en la app nueva, la antigua ni el informe |
-| `sql/ejecutar_sql.sh` | Los textos de `sql/` en una base desechable: se pueden repetir y cada persona solo ve lo suyo |
+| `sql/ejecutar_sql.sh` | Los textos de `sql/` en una base desechable: se pueden repetir, cada persona solo ve lo suyo y «borrar mis datos» borra todo lo suyo y nada ajeno |
 
 ## Cómo están hechas
 

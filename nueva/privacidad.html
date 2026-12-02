@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F4F5F7">
+<title>Privacidad y condiciones · Pulso Joven</title>
+<link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+<!-- Modo oscuro elegido en la app (o el del sistema), como en index.html -->
+<script>try{var t=localStorage.getItem('pj_tema'),o=t==='oscuro'||(t!=='claro'&&matchMedia('(prefers-color-scheme: dark)').matches);if(t==='claro'||t==='oscuro')document.documentElement.dataset.tema=t;document.querySelector('meta[name="theme-color"]').content=o?'#0E1013':'#F4F5F7'}catch(e){}</script>
+<style>
+  .legal { max-width: 720px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+  .legal .tarjeta { gap: 10px; }
+  .legal h2 { font-size: 17px; font-weight: 600; }
+  .legal p, .legal li { font-size: 15px; line-height: 1.6; color: var(--texto-2); }
+  .legal ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .legal b { color: var(--texto); }
+  .legal a { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main class="legal">
+  <a href="./" class="nota">← Volver a la app</a>
+  <h1 class="titulo">Privacidad y condiciones</h1>
+  <p class="nota">Última actualización: <span data-legal="actualizado"></span></p>
+
+  <section class="tarjeta">
+    <h2>En pocas palabras</h2>
+    <ul>
+      <li>Tus datos son tuyos. Solo los usamos para enseñarte tus cuentas en la app.</li>
+      <li>No los vendemos, no los usamos para publicidad y no te seguimos con cookies.</li>
+      <li>No nos conectamos a tu banco ni movemos dinero: solo vemos lo que tú subes o apuntas.</li>
+      <li>Puedes descargarlos o borrarlos cuando quieras desde «Tu cuenta».</li>
+    </ul>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Quién es responsable</h2>
+    <p>Responsable de tus datos: <b data-legal="responsable"></b>. Para cualquier duda o para ejercer tus derechos, escribe a <b data-legal="contacto"></b>.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Qué datos guardamos</h2>
+    <ul>
+      <li><b>Tu cuenta:</b> tu nombre y tu email, y la contraseña cifrada (no la podemos ver).</li>
+      <li><b>Tus movimientos:</b> los que apuntas a mano, los de los extractos que subes y los pagos que apunta el atajo de Apple Pay: fecha, concepto, importe, categoría, forma de pago y a qué cuenta pertenecen. El concepto puede incluir nombres de otras personas (por ejemplo, quien te hace un Bizum), tal como aparece en tu banco.</li>
+      <li><b>Lo que configuras:</b> tus cuentas y saldos, presupuestos, metas, movimientos fijos, las categorías que la app aprende de ti y el formato de los extractos de tu banco.</li>
+    </ul>
+    <p>El archivo del extracto se lee en tu propio móvil u ordenador: no se sube entero, solo los movimientos que confirmas.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Para qué y por qué</h2>
+    <p>Para darte el servicio que pides al crear la cuenta: guardar tus movimientos y enseñarte en qué se va tu dinero, si llegas a fin de mes y cómo van tus metas. Esa es la base legal (ejecución del servicio, artículo 6.1.b del RGPD). No tomamos decisiones automáticas sobre ti ni hacemos perfiles para terceros.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Dónde están y quién más interviene</h2>
+    <ul>
+      <li><b>Supabase</b> guarda la base de datos y las cuentas de acceso, como encargado del tratamiento. Es una empresa de Estados Unidos; si los datos salen del Espacio Económico Europeo, lo hacen con las garantías que exige el RGPD (cláusulas contractuales tipo de la Comisión Europea).</li>
+      <li><b>GitHub Pages</b> sirve la web de la app y, como cualquier servidor, puede anotar tu dirección IP por seguridad.</li>
+      <li>Tu navegador descarga las letras de <b>Google Fonts</b> y algunas piezas de la app de <b>jsDelivr</b>, que reciben tu dirección IP al hacerlo.</li>
+    </ul>
+    <p>A nadie más. Solo tú puedes ver tus datos: la base de datos no deja a ninguna cuenta leer los de otra.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>En tu dispositivo</h2>
+    <p>La app guarda en tu navegador tu sesión (para no pedirte la contraseña cada vez) y algunas preferencias, como el modo oscuro. Es lo imprescindible para que funcione, no sirve para seguirte y no usamos cookies de publicidad ni de analítica.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Cuánto tiempo</h2>
+    <p>Mientras tengas tu cuenta. Si borras tus datos desde «Tu cuenta → Borrar mis datos», se borran en ese momento; las copias de seguridad del proveedor desaparecen en los días siguientes, cuando se renuevan.</p>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Tus derechos</h2>
+    <ul>
+      <li><b>Ver y llevarte tus datos</b> (acceso y portabilidad): «Tu cuenta → Descargar mis datos», en un archivo completo o en una hoja para Excel.</li>
+      <li><b>Corregirlos</b> (rectificación): cambia cualquier movimiento o ajuste en la propia app.</li>
+      <li><b>Borrarlos</b> (supresión): «Tu cuenta → Borrar mis datos». Tu usuario para entrar se borra escribiendo a <b data-legal="contacto"></b>.</li>
+      <li><b>Oponerte o limitar</b> el uso de tus datos: escribe a <b data-legal="contacto"></b>.</li>
+      <li>Si crees que no los tratamos bien, puedes reclamar ante la <a href="https://www.aepd.es" target="_blank" rel="noopener">Agencia Española de Protección de Datos</a>.</li>
+    </ul>
+  </section>
+
+  <h1 class="titulo" style="font-size:22px;margin-top:10px">Condiciones de uso</h1>
+  <section class="tarjeta">
+    <ul>
+      <li>Pulso Joven es para personas de <b><span data-legal="edad"></span> años o más</b>.</li>
+      <li>Es <b>gratis</b> mientras esté en pruebas. Si algún día hay un plan de pago, te lo diremos antes y nunca se cobrará sin que lo aceptes.</li>
+      <li>Las cifras de la app (previsión de fin de mes, suscripciones detectadas, simulador de inversión…) son <b>orientativas</b> y salen de los datos que tú subes. No es asesoramiento financiero: para lo importante, consulta siempre con tu banco.</li>
+      <li>Eres responsable de lo que subes y de guardar bien tu contraseña.</li>
+      <li>Podemos mejorar, cambiar o cerrar la app. Si la cerramos, te avisaremos con tiempo para que descargues tus datos.</li>
+      <li>Si cambian estas condiciones o la privacidad, cambiará la fecha de arriba y, si el cambio es importante, te avisaremos en la app.</li>
+    </ul>
+  </section>
+  <a href="./" class="nota">← Volver a la app</a>
+</main>
+<script type="module">
+  import { RESPONSABLE, CONTACTO, EDAD_MINIMA, ACTUALIZADO } from './js/legal.js';
+  const valores = { responsable: RESPONSABLE, contacto: CONTACTO, edad: String(EDAD_MINIMA), actualizado: ACTUALIZADO };
+  document.querySelectorAll('[data-legal]').forEach(el => { el.textContent = valores[el.dataset.legal] ?? ''; });
+</script>
+</body>
+</html>

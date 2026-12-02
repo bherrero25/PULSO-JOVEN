@@ -17,6 +17,8 @@ import * as paso from './pantallas/paso.js';
 import * as dividir from './pantallas/dividir.js';
 import * as suscripciones from './pantallas/suscripciones.js';
 import * as tema from './tema.js';
+import * as tusdatos from './pantallas/tusdatos.js';
+import { EDAD_MINIMA } from './legal.js';
 
 // Estado de la app: datos de la persona y lo que tiene elegido en pantalla
 const E = {
@@ -28,6 +30,8 @@ const E = {
   inv: { mensual: 50, anos: 10, perfil: 'equilibrado' },
   modoEntrar: 'entrar'
 };
+// El aviso que deja «Borrar mis datos» para la pantalla de entrar (se enseña una vez)
+try { E.avisoEntrar = sessionStorage.getItem('pj_aviso_entrar'); sessionStorage.removeItem('pj_aviso_entrar'); } catch { /* sin almacenamiento */ }
 
 const PANTALLAS = {
   inicio: inicio.render, movimientos: movimientos.render, anadir: anadir.render, resumen: resumen.render,
@@ -80,14 +84,15 @@ function pantallaEntrar() {
       ${crear ? '<label class="campo">Tu nombre<input type="text" id="acc-nombre" autocomplete="given-name" placeholder="Álex"></label>' : ''}
       <label class="campo">Email<input type="email" id="acc-email" autocomplete="email" placeholder="tu@email.com"></label>
       <label class="campo">Contraseña<input type="password" id="acc-pass" autocomplete="${crear ? 'new-password' : 'current-password'}" placeholder="${crear ? 'Mínimo 6 caracteres' : ''}"></label>
+      ${crear ? `<label class="casilla" style="font-size:13px;line-height:1.4"><input type="checkbox" id="acc-acepto"> <span>Tengo ${EDAD_MINIMA} años o más y acepto la <a href="privacidad.html" target="_blank" rel="noopener" style="text-decoration:underline">privacidad y las condiciones</a></span></label>` : ''}
       <button type="submit" class="boton">${crear ? 'Crear cuenta' : 'Entrar'}</button>
-      <p class="mensaje" id="acc-msg" role="status"></p>
+      <p class="mensaje${E.avisoEntrar ? ' ok' : ''}" id="acc-msg" role="status">${esc(E.avisoEntrar || '')}</p>
       <div style="border-top:1px solid var(--linea);padding-top:16px;display:flex;flex-direction:column;gap:10px;align-items:center">
         <span class="nota">¿Quieres verla antes?</span>
         <button type="button" class="boton suave peq" style="width:100%" data-accion="demo">Ver la demo con datos de ejemplo</button>
       </div>
     </form>
-    <a href="../" class="nota" style="text-decoration:underline">Volver a la portada</a>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center"><a href="../" class="nota" style="text-decoration:underline">Volver a la portada</a><a href="privacidad.html" class="nota" style="text-decoration:underline">Privacidad y condiciones</a></div>
   </div>`;
 }
 
@@ -95,9 +100,11 @@ async function enviarEntrar() {
   const msg = document.getElementById('acc-msg');
   const email = document.getElementById('acc-email').value.trim(), pass = document.getElementById('acc-pass').value;
   msg.className = 'mensaje';
+  E.avisoEntrar = null;
   if (E.modoEntrar === 'crear') {
     const nombre = document.getElementById('acc-nombre').value.trim();
     if (!nombre) { msg.textContent = 'Pon tu nombre'; return; }
+    if (!document.getElementById('acc-acepto').checked) { msg.textContent = 'Para crear la cuenta, marca que aceptas la privacidad y las condiciones'; return; }
     msg.textContent = 'Creando la cuenta…';
     const { error, sesion, usuario } = await D.registrarse(nombre, email, pass);
     if (error) { msg.textContent = D.mensajeCuenta(error); return; }
@@ -192,6 +199,7 @@ const generales = {
   'reintentar': () => empezar(E.usuario),
   'cuenta': () => abrirHoja(`${cabeceraHoja(esc(E.nombre), D.enDemo() ? 'Modo demo' : esc(E.usuario.email))}
       ${tema.selectorTema()}
+      ${tusdatos.bloque()}
       <a href="../app.html" class="boton suave peq">Abrir la versión anterior de la app</a>
       <button type="button" class="boton peligro peq" data-accion="salir">${ic('salir')}${D.enDemo() ? 'Salir de la demo' : 'Cerrar sesión'}</button>`, 'Tu cuenta'),
   'salir': async () => {
@@ -201,8 +209,8 @@ const generales = {
 };
 
 const ctx = { E, pintar };
-const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones };
-const ENTRADAS = { ...movimientos.entradas, ...anadir.entradas, ...planes.entradas };
+const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones, ...tusdatos.acciones };
+const ENTRADAS = { ...movimientos.entradas, ...anadir.entradas, ...planes.entradas, ...tusdatos.entradas };
 const CAMBIOS = { ...movimientos.cambios, ...anadir.cambios, ...dinero.cambios, ...dividir.cambios };
 
 document.addEventListener('click', e => {

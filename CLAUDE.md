@@ -99,6 +99,7 @@ Seguros, leasing, bonus anual, hipoteca, hijos ni patrimonio complejo.
 - [x] Revisar a fondo RLS (cada usuario solo ve lo suyo) — nov. 2026, ver «Seguridad»
 - [ ] Proyecto de Supabase propio para Pulso Joven (ahora comparte base y usuarios con otra app de dieta/ejercicio)
 - [ ] Probar importación con otros bancos (solo probado Bankinter)
+- [ ] Apuntar gastos con los avisos del banco (investigado en dic. 2026, sin hacer): los avisos de cuenta de Bankinter dicen fecha, hora, cuenta, importe y tipo («Cargo 50,00EUR por compra en comercios») pero no el comercio; falta probar el aviso de la tarjeta (VISA Débito). Vías: reenvío de correos a una dirección de la app (necesita dominio propio), atajo de iPhone con el disparador de notificaciones de iOS 27 (poco fiable aún) o lectura de notificaciones en Android con la app en Google Play. Todo entraría como provisional y se juntaría con el extracto y con Apple Pay.
 - [ ] Cobro del plan Pro (la portada lo anuncia, no existe)
 - [x] Política de privacidad y condiciones (RGPD), descargar y borrar tus datos — dic. 2026, ver «Tus datos»
 - [ ] Poner el responsable y el email de contacto en `nueva/js/legal.js` (página de privacidad) y aceptar el contrato de encargado del tratamiento (DPA) de Supabase

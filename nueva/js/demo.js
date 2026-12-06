@@ -68,7 +68,9 @@ export function datosDemo() {
   const metas = [
     { id: 'm1', nombre: 'Viaje a Lisboa', emoji: '✈️', objetivo: 600, ahorrado: 410, fecha_limite: hoyISO(112) },
     { id: 'm2', nombre: 'Portátil nuevo', emoji: '💻', objetivo: 900, ahorrado: 260, fecha_limite: null },
-    { id: 'm3', nombre: 'Colchón para imprevistos', emoji: '🛟', objetivo: 1000, ahorrado: 520, fecha_limite: null }
+    { id: 'm3', nombre: 'Colchón para imprevistos', emoji: '🛟', objetivo: 1000, ahorrado: 520, fecha_limite: null, perfil: null },
+    // Una meta a largo plazo invertida
+    { id: 'm4', nombre: 'Entrada del piso', emoji: '🏠', objetivo: 15000, ahorrado: 1800, fecha_limite: sumarMeses(actual, 84) + '-01', perfil: 'equilibrado' }
   ];
   const cuentas = [
     { id: 'c1', nombre: 'Bankinter', tipo: 'banco', clave: 'bankinter', saldo: 1234.56, fecha_saldo: hoyISO(-4), principal: false },
@@ -82,5 +84,5 @@ export function datosDemo() {
     { id: 'f1', nombre: 'Transferencia de casa', tipo: 'ingreso', categoria: '💰 Mensualidad', importe: 470, dia: 29, medio: 'transferencia', activo: true },
     { id: 'f2', nombre: 'Nómina Bar La Esquina', tipo: 'ingreso', categoria: '💰 Nómina', importe: 320, dia: 20, medio: 'transferencia', activo: true }
   ].map(f => ({ ...f, ultimo: ultimaFechaFijo(f) }));
-  return { txs, presupuestos, metas, reglas: {}, cuentas, fijos, conRetenidos: true, conPaso: true, conPartes: true, conAportado: true };
+  return { txs, presupuestos, metas, reglas: {}, cuentas, fijos, conRetenidos: true, conPaso: true, conPartes: true, conAportado: true, conPerfil: true };
 }

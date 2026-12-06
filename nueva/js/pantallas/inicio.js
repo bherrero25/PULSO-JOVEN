@@ -1,7 +1,7 @@
 // Inicio: de un vistazo, lo que te queda, lo que ha entrado y salido, cómo van los presupuestos y la meta más cercana
 
 import { ic } from '../iconos.js';
-import { esc, fmt, fmt0, nombreMes, resumenMes, ritmoDelMes, estadoPresupuestos, porRevisar, gastoHastaDia, sumarMeses, porCategoria, hoyISO, fechaCorta, TIPOS_CUENTA, totalCuentas, saldoDisponible, cuentasBanco, cuentaPrincipal, prevision } from '../logica.js';
+import { esc, fmt, fmt0, nombreMes, resumenMes, ritmoDelMes, estadoPresupuestos, porRevisar, gastoHastaDia, sumarMeses, porCategoria, hoyISO, fechaCorta, TIPOS_CUENTA, totalCuentas, saldoDisponible, cuentasBanco, cuentaPrincipal, prevision, planMetaInvertida } from '../logica.js';
 import { selectorMes, filaMovimiento, ficha, barraPresupuesto, textoEstado, inicial, conceptoVisible } from '../componentes.js';
 import * as primeros from './primeros.js';
 import * as finDeMes from './prevision.js';
@@ -174,5 +174,12 @@ export function planMeta(m) {
   const dias = Math.ceil((new Date(m.fecha_limite + 'T12:00:00') - new Date(hoyISO() + 'T12:00:00')) / 86400000);
   if (dias <= 0) return { pct, cuando: 'fecha pasada', plan: falta > 0 ? `Te faltan ${fmt0(falta)}` : '' };
   const meses = Math.max(1, dias / 30.4);
-  return { pct, cuando: dias === 1 ? 'falta 1 día' : `faltan ${dias} días`, plan: falta > 0 ? `Aparta ${fmt0(falta / meses)} al mes para llegar a tiempo` : '' };
+  const cuando = dias === 1 ? 'falta 1 día' : dias > 730 ? `faltan ${Math.floor(dias / 365.25)} años` : `faltan ${dias} días`;
+  if (falta <= 0) return { pct, cuando, plan: '' };
+  // Invertida: lo que lleva crece con la rentabilidad de su perfil, así que hace falta apartar menos
+  if (m.perfil) {
+    const x = planMetaInvertida(m);
+    return { pct, cuando, plan: x.mensual > 0 ? `Aparta ${fmt0(x.mensual)} al mes, invertidos, para llegar a tiempo` : 'Con lo que llevas invertido llegarías, si rinde lo previsto' };
+  }
+  return { pct, cuando, plan: `Aparta ${fmt0(falta / meses)} al mes para llegar a tiempo` };
 }

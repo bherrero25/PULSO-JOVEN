@@ -424,6 +424,45 @@ prueba('forma de pago: lo importado antes como «transferencia» se enseña con 
   prueba('ahorro medio: sin meses anteriores no hay', () => assert.equal(L.ahorroMedio([m('2026-12-03', 50, 'gasto', '🍔 Comida')], '2026-12-11'), null));
 }
 
+// ── ¿Estás listo para invertir? (colchón y lo que sobra) y metas invertidas ──
+{
+  const meses = [['2026-09', 1200, 800], ['2026-10', 1200, 800], ['2026-11', 1200, 800]];
+  const txs = meses.flatMap(([ym, entra, sale]) => [m(`${ym}-01`, entra, 'ingreso', '💼 Nómina'), m(`${ym}-10`, sale, 'gasto', '🍔 Comida')]);
+  const banco = saldo => ({ id: 'k', tipo: 'banco', clave: 'bankinter', saldo, fecha_saldo: '2026-12-01' });
+  const fondo = { id: 'f', tipo: 'inversion', clave: null, saldo: 50000, fecha_saldo: '2026-12-01' };
+  prueba('listo: lo que gastas de media, de los meses completos anteriores', () => assert.equal(L.gastoMedio(txs, '2026-12-15'), 800));
+  const bien = L.listoParaInvertir(txs, [banco(3000), fondo], '2026-12-15');
+  prueba('listo: con 3 meses de gastos fuera de inversiones y dinero que sobra, vas bien', () => {
+    assert.equal(bien.colchon.estado, 'bien'); assert.equal(bien.colchon.necesitas, 2400); assert.equal(bien.colchon.tienes, 3000);
+    assert.equal(bien.sobra.estado, 'bien'); assert.equal(bien.sobra.media, 400); assert.equal(bien.listo, true);
+  });
+  const corto = L.listoParaInvertir(txs, [banco(1000), fondo], '2026-12-15');
+  prueba('listo: lo invertido no cuenta como colchón', () => { assert.equal(corto.colchon.estado, 'falta'); assert.equal(corto.colchon.falta, 1400); assert.equal(corto.listo, false); });
+  const gastaMas = L.listoParaInvertir(meses.flatMap(([ym]) => [m(`${ym}-01`, 1200, 'ingreso', '💼 Nómina'), m(`${ym}-10`, 1300, 'gasto', '🍔 Comida')]), [banco(9000)], '2026-12-15');
+  prueba('listo: si gastas más de lo que entra, no te sobra', () => { assert.equal(gastaMas.sobra.estado, 'falta'); assert.equal(gastaMas.listo, false); });
+  prueba('listo: sin cuentas ni movimientos, no se sabe', () => { const r = L.listoParaInvertir([], [], '2026-12-15'); assert.equal(r.colchon.estado, '?'); assert.equal(r.sobra.estado, '?'); assert.equal(r.listo, false); });
+  prueba('listo: sin cuentas en «Tu dinero» (o solo inversiones), el colchón no se sabe', () => assert.equal(L.listoParaInvertir(txs, [fondo], '2026-12-15').colchon.estado, '?'));
+
+  const piso = { objetivo: 15000, ahorrado: 1800, fecha_limite: '2033-12-15', perfil: null };
+  const p = L.planMetaInvertida(piso, '2026-12-15');
+  const mes = k => p.opciones.find(o => o.perfil === k).mensual;
+  prueba('meta invertida: sin invertir, lo que falta entre los meses que quedan (como el plan de siempre)', () => assert.ok(Math.abs(mes('') - 13200 / (p.dias / 30.4)) < 0.01));
+  prueba('meta invertida: cuanto más rentable el perfil, menos hay que apartar al mes', () => assert.ok(mes('') > mes('prudente') && mes('prudente') > mes('equilibrado') && mes('equilibrado') > mes('decidido')));
+  prueba('meta invertida: con el mensual de su perfil se llega al objetivo', () => {
+    const anos = p.anos, r = 0.06 / 12, n = anos * 12;
+    assert.ok(Math.abs(1800 * (1 + r) ** n + mes('equilibrado') * ((1 + r) ** n - 1) / r - 15000) < 1);
+  });
+  prueba('meta invertida: sin perfil, el mensual de la meta es el de sin invertir', () => assert.equal(p.mensual, mes('')));
+  prueba('meta invertida: a 7 años suele encajar equilibrado, y no es corta', () => { assert.equal(p.encaja, 'equilibrado'); assert.equal(p.corto, false); });
+  prueba('meta invertida: lo que encaja según el plazo', () => assert.deepEqual([1, 4, 7, 15].map(L.perfilParaPlazo), ['', 'prudente', 'equilibrado', 'decidido']));
+  const pronto = L.planMetaInvertida({ ...piso, perfil: 'decidido', fecha_limite: '2028-12-15' }, '2026-12-15');
+  prueba('meta invertida: con menos de 5 años avisa', () => { assert.equal(pronto.corto, true); assert.equal(pronto.mensual, pronto.opciones.find(o => o.perfil === 'decidido').mensual); });
+  prueba('meta invertida: sin poner más, lo que llevas crece con su perfil', () => assert.ok(L.planMetaInvertida({ ...piso, perfil: 'equilibrado' }, '2026-12-15').solo > 1800));
+  prueba('meta invertida: sin fecha, no hay cifras al mes', () => { const s = L.planMetaInvertida({ ...piso, fecha_limite: null }, '2026-12-15'); assert.equal(s.mensual, null); assert.ok(s.opciones.every(o => o.mensual === null)); });
+  prueba('meta invertida: si con lo que llevas ya llegas, 0 al mes', () => assert.equal(L.planMetaInvertida({ objetivo: 1000, ahorrado: 990, fecha_limite: '2036-12-15', perfil: 'equilibrado' }, '2026-12-15').mensual, 0));
+  prueba('meta invertida: el colchón se reconoce por el nombre', () => assert.deepEqual(['Colchón para imprevistos', 'colchon', 'Fondo de emergencia', 'Piso'].map(n => L.esColchon({ nombre: n })), [true, true, true, false]));
+}
+
 for (const f of fallos) console.log(`  ✗ ${f}`);
 console.log(`${fallos.length ? '✗' : '✓'} Cálculos (logica.js): ${bien} comprobaciones bien, ${fallos.length} mal`);
 process.exit(fallos.length ? 1 : 0);

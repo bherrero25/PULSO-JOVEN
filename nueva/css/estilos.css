@@ -223,6 +223,7 @@ h1, h2, h3, p { margin: 0; }
 .h2 { font-size: 16px; font-weight: 600; }
 .fila-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .enlace { font-size: 14px; font-weight: 600; padding: 8px 0 8px 8px; background: none; border: none; }
+.enlace.con-icono { display: inline-flex; align-items: center; gap: 6px; }
 .pastilla { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 8px; }
 .pastilla.critica { color: var(--critico-texto); background: var(--critico-fondo); }
 .pastilla.bien { color: var(--positivo); background: var(--bien-fondo); }
@@ -367,6 +368,19 @@ button.fila:hover { background: var(--hover); }
 /* ─── HOJA (diálogo desde abajo) ─── */
 .hoja-fondo { position: fixed; inset: 0; z-index: 100; background: var(--velo); display: flex; align-items: flex-end; justify-content: center; animation: aparecer .15s ease; }
 .hoja-panel { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--tarjeta); border-radius: 28px 28px 0 0; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; animation: subir .2s ease; }
+.guia { border-bottom: 1px solid var(--linea-suave); }
+.guia:last-child { border-bottom: none; }
+.guia summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; font-size: 15px; font-weight: 500; }
+.guia summary::-webkit-details-marker { display: none; }
+.guia summary .ic { color: var(--texto-3); transition: transform .15s; }
+.guia[open] summary .ic { transform: rotate(180deg); }
+.guia-cuerpo { display: flex; flex-direction: column; gap: 8px; padding: 0 0 14px; font-size: 14px; line-height: 1.55; color: var(--texto-2); }
+.guia-cuerpo p, .guia-cuerpo ol { margin: 0; }
+.guia-cuerpo ol { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.guia-cuerpo b { color: var(--texto); }
+.guia-cuerpo a { text-decoration: underline; }
+.opcion-marca { width: 24px; height: 24px; border-radius: 12px; border: 1.5px solid var(--borde-discontinuo); flex-shrink: 0; display: grid; place-items: center; }
+[aria-pressed="true"] > .opcion-marca { background: var(--boton); border-color: var(--boton); color: var(--boton-texto); }
 .hoja-panel > * { flex-shrink: 0; } /* en una hoja larga se baja con el dedo: nada se encoge */
 .hoja-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hoja-cab h2 { font-size: 17px; font-weight: 600; }

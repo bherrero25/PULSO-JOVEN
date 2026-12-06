@@ -108,7 +108,8 @@ export async function cargarTodo(usuario) {
     const [cuentas, fijos, formatos] = await Promise.all([cargarCuentas(), cargarFijos(), cargarFormatos()]);
     // Lo aportado a cada inversión y su historial necesitan sus columnas (sql/2026-12-inversiones.sql)
     const conAportado = !!cuentas && (cuentas.length ? 'aportado' in cuentas[0] : !(await sb.from('pj_cuentas').select('aportado').limit(1)).error);
-    return { txs, presupuestos, metas, reglas, cuentas, fijos, formatos, conRetenidos, conPaso, conPartes, conAportado };
+    const conPerfil = metas.length ? 'perfil' in metas[0] : !(await sb.from('pj_metas').select('perfil').limit(1)).error;
+    return { txs, presupuestos, metas, reglas, cuentas, fijos, formatos, conRetenidos, conPaso, conPartes, conAportado, conPerfil };
   } catch (error) {
     avisarError(error, 'cargar tus datos');
     return null;

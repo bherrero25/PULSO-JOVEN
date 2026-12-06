@@ -19,12 +19,14 @@ import * as suscripciones from './pantallas/suscripciones.js';
 import * as tema from './tema.js';
 import * as tusdatos from './pantallas/tusdatos.js';
 import * as inversion from './pantallas/inversion.js';
+import * as metasinv from './pantallas/metasinv.js';
+import * as aprender from './pantallas/aprender.js';
 import { EDAD_MINIMA } from './legal.js';
 
 // Estado de la app: datos de la persona y lo que tiene elegido en pantalla
 const E = {
   usuario: null, nombre: '', cargado: false,
-  txs: [], presupuestos: [], metas: [], reglas: {}, cuentas: null, fijos: null, formatos: null, conRetenidos: false, conPaso: false, conPartes: false, conAportado: false,
+  txs: [], presupuestos: [], metas: [], reglas: {}, cuentas: null, fijos: null, formatos: null, conRetenidos: false, conPaso: false, conPartes: false, conAportado: false, conPerfil: false,
   meses: [mesActual()], mes: mesActual(), pantalla: 'inicio',
   filtro: 'todos', q: '', filtroCuenta: '',
   tabAnadir: 'mano', nuevo: anadir.nuevoMovimiento(), importacion: null,
@@ -210,9 +212,9 @@ const generales = {
 };
 
 const ctx = { E, pintar };
-const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones, ...tusdatos.acciones, ...inversion.acciones };
+const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones, ...tusdatos.acciones, ...inversion.acciones, ...metasinv.acciones, ...aprender.acciones };
 const ENTRADAS = { ...movimientos.entradas, ...anadir.entradas, ...planes.entradas, ...tusdatos.entradas, ...inversion.entradas };
-const CAMBIOS = { ...movimientos.cambios, ...anadir.cambios, ...dinero.cambios, ...dividir.cambios, ...inversion.cambios };
+const CAMBIOS = { ...movimientos.cambios, ...anadir.cambios, ...dinero.cambios, ...dividir.cambios, ...inversion.cambios, ...metasinv.cambios };
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-accion]');

@@ -865,6 +865,56 @@ export function ahorroMedio(txs, hoy = hoyISO(), meses = 3) {
   return datos.length ? redondear(datos.reduce((s, r) => s + r.queda, 0) / datos.length) : null;
 }
 
+// Lo que gastas de media al mes en los últimos meses completos con movimientos (null si no hay)
+export function gastoMedio(txs, hoy = hoyISO(), meses = 3) {
+  const actual = hoy.slice(0, 7);
+  const datos = Array.from({ length: meses }, (_, i) => resumenMes(txs, sumarMeses(actual, -(i + 1)))).filter(r => r.movs.length);
+  return datos.length ? redondear(datos.reduce((s, r) => s + r.totalGastos, 0) / datos.length) : null;
+}
+
+// ¿Estás listo para empezar a invertir? Lo que la app puede saber con tus datos:
+// - un colchón para imprevistos: lo que tienes en «Tu dinero» fuera de las inversiones llega a 3 meses de lo que gastas;
+// - te sobra dinero cada mes (de media, los últimos meses completos).
+// Lo que no puede saber (deudas caras, para cuándo necesitas el dinero) lo pregunta la propia pantalla. '?' = faltan datos.
+export const MESES_COLCHON = 3;
+export function listoParaInvertir(txs, cuentas, hoy = hoyISO()) {
+  const gasto = gastoMedio(txs, hoy), sobra = ahorroMedio(txs, hoy);
+  const fuera = (cuentas || []).filter(c => !esInversion(c));
+  const tienes = fuera.length ? redondear(totalCuentas(fuera, txs)) : null;
+  const necesitas = gasto > 0 ? Math.ceil(gasto * MESES_COLCHON / 50) * 50 : null;
+  const colchon = tienes == null || necesitas == null ? '?' : tienes >= necesitas ? 'bien' : 'falta';
+  return {
+    colchon: { estado: colchon, tienes, necesitas, gasto, falta: colchon === 'falta' ? redondear(necesitas - tienes) : 0 },
+    sobra: { estado: sobra == null ? '?' : sobra > 0 ? 'bien' : 'falta', media: sobra },
+    listo: colchon === 'bien' && sobra > 0
+  };
+}
+
+// ─── METAS INVERTIDAS ───
+// Una meta puede ir invertida con un perfil (pj_metas.perfil, de sql/2026-12-inversiones.sql): lo que llevas crece con la
+// rentabilidad de ese perfil y hace falta apartar menos cada mes. Con menos de 5 años no conviene (si la bolsa baja justo
+// antes, puedes tener menos de lo que necesitas), ni para el colchón de imprevistos (lo puedes necesitar de golpe).
+export const PLAZO_INVERTIR = 5; // años
+export const tasaDePerfil = perfil => PERFILES_INVERSION.find(p => p[0] === perfil)?.[2] ?? 0;
+export const nombrePerfil = perfil => PERFILES_INVERSION.find(p => p[0] === perfil)?.[1] ?? '';
+export const esColchon = m => /colch[oó]n|imprevist|emergencia/i.test(m?.nombre || '');
+// El perfil que suele encajar con el plazo: '' (sin invertir) con menos de 3 años; prudente hasta 5; equilibrado hasta 10
+export const perfilParaPlazo = anos => anos == null ? null : anos < 3 ? '' : anos < PLAZO_INVERTIR ? 'prudente' : anos < 10 ? 'equilibrado' : 'decidido';
+
+// Cuánto apartar al mes para llegar a tiempo, sin invertir y con cada perfil; `solo`: lo que valdría lo que llevas al llegar
+// la fecha sin poner nada más (con el perfil de la meta). Sin fecha límite (o con la fecha pasada), sin cifras al mes.
+export function planMetaInvertida(m, hoy = hoyISO(), fecha = m.fecha_limite) {
+  const objetivo = +m.objetivo, ahorrado = +m.ahorrado || 0;
+  const dias = fecha ? diasEntre(hoy, fecha) : null;
+  const meses = dias > 0 ? Math.max(1, dias / 30.4) : null, anos = meses ? meses / 12 : null;
+  const mensual = tasa => meses == null ? null : redondear(mensualParaObjetivo({ objetivo, inicial: ahorrado, anos, tasa }));
+  const opciones = [{ perfil: '', nombre: 'Sin invertir', tasa: 0 }, ...PERFILES_INVERSION.map(([perfil, nombre, tasa]) => ({ perfil, nombre, tasa }))]
+    .map(o => ({ ...o, mensual: mensual(o.tasa) }));
+  const tasa = tasaDePerfil(m.perfil);
+  return { dias, anos, opciones, encaja: perfilParaPlazo(anos), corto: anos != null && anos < PLAZO_INVERTIR,
+    mensual: mensual(tasa), sinInvertir: mensual(0), solo: meses == null ? null : redondear(ahorrado * Math.pow(1 + tasa / 100 / 12, meses)) };
+}
+
 // Empareja movimientos nuevos del extracto con lo que ya estaba apuntado: mismo tipo e importe y fecha del banco
 // entre 3 días antes y 7 después. Si hay varios posibles, gana la fecha más cercana, la misma forma de pago y alguna palabra en común.
 // - seguro: era un apuntado a mano (cuenta 'manual') o un pago de Apple Pay;

@@ -8,6 +8,8 @@ import { esc, fmt, fmt0, hoyISO, fechaCorta, resumenInversiones, evolucionInvers
 import { segmentoPlanes } from '../componentes.js';
 import { abrirHoja, cabeceraHoja, toast } from '../ui.js';
 import * as D from '../datos.js';
+import * as metasinv from './metasinv.js';
+import * as aprender from './aprender.js';
 
 const redondo = n => Math.round(n * 100) / 100;
 const conSigno = n => `${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}`;
@@ -19,10 +21,14 @@ const leerImporte = id => parseFloat(String(document.getElementById(id)?.value ?
 
 export function render(E) {
   const R = resumen(E);
+  const empezar = `${aprender.listo(E)}${aprender.guia()}`, yaInvierte = R?.lista.length > 0;
   return `<header class="cabecera"><h1 class="titulo num">Planes</h1><span class="sub">Inversión</span></header>${segmentoPlanes(E)}
   <div class="rejilla-auto">
     ${R ? tuyas(E, R) : ''}
+    ${metasinv.seccion(E)}
+    ${yaInvierte ? '' : empezar}
     ${simulador(E, R)}
+    ${yaInvierte ? empezar : ''}
   </div>
   <p class="nota" style="display:flex;gap:8px;margin:0 4px">${ic('info', 'ic-s')}Las cifras del simulador son orientativas, con una rentabilidad anual fija. Las rentabilidades pasadas no garantizan las futuras. No es asesoramiento financiero.</p>`;
 }

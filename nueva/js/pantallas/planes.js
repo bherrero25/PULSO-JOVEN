@@ -1,9 +1,10 @@
 // Planes: Presupuesto, Metas e Inversión
 
 import { ic } from '../iconos.js';
-import { esc, fmt, fmt0, nombreMes, mesActual, ritmoDelMes, estadoPresupuestos, resumenMes, sumarMeses, CATEGORIAS, categoriaPorId, infoCategoria, hoyISO } from '../logica.js';
+import { esc, fmt, fmt0, nombreMes, mesActual, ritmoDelMes, estadoPresupuestos, resumenMes, sumarMeses, CATEGORIAS, categoriaPorId, infoCategoria, hoyISO, PERFILES_INVERSION } from '../logica.js';
 import { ficha, barraPresupuesto, textoEstado, segmentoPlanes, selectorMes } from '../componentes.js';
 import { planMeta } from './inicio.js';
+import { enMeta } from './metasinv.js';
 import { abrirHoja, cerrarHoja, cabeceraHoja, toast, confirmar } from '../ui.js';
 import * as D from '../datos.js';
 
@@ -85,6 +86,7 @@ export function metas(E) {
           <button type="button" class="boton suave peq" style="flex:1;font-size:14px" data-accion="aportar-rapido" data-id="${esc(m.id)}" data-cantidad="50">+ 50 €</button>
           <button type="button" class="boton suave peq" style="flex:1;font-size:14px" data-accion="aportar" data-id="${esc(m.id)}">Otra</button>
         </div>`}
+      ${enMeta(E, m)}
       <button type="button" class="enlace" style="align-self:flex-start;padding:4px 0;color:var(--texto-3);font-weight:500" data-accion="borrar-meta" data-id="${esc(m.id)}">Eliminar meta</button>
     </article>`;
   }).join('')}
@@ -144,7 +146,7 @@ export const acciones = {
     cerrarHoja();
     await aportar(ctx, id, cantidad);
   },
-  'nueva-meta': () => abrirHoja(`${cabeceraHoja('Nueva meta')}
+  'nueva-meta': (ctx) => abrirHoja(`${cabeceraHoja('Nueva meta')}
       <div class="par" style="grid-template-columns:72px 1fr">
         <label class="campo">Emoji<input type="text" id="meta-emoji" maxlength="2" placeholder="🎯" style="text-align:center;font-size:20px"></label>
         <label class="campo">Nombre<input type="text" id="meta-nombre" maxlength="40" placeholder="Viaje, portátil, carné…"></label>
@@ -153,12 +155,18 @@ export const acciones = {
         <label class="campo">Objetivo (€)<input type="number" id="meta-objetivo" inputmode="decimal" min="1" placeholder="600"></label>
         <label class="campo">Fecha límite<input type="date" id="meta-fecha" min="${hoyISO(1)}"></label>
       </div>
+      ${ctx.E.conPerfil ? `<label class="campo">¿La inviertes?<select id="meta-perfil">
+          <option value="">No, la ahorro sin invertir</option>
+          ${PERFILES_INVERSION.map(([k, n, t]) => `<option value="${k}">Sí, ${n.toLowerCase()} (${t} % al año)</option>`).join('')}
+        </select></label>
+        <span class="nota" style="margin-top:-6px">Solo para metas a 5 años o más (el piso, el coche…). Después puedes ver cuánto apartar con cada opción.</span>` : ''}
       <button type="button" class="boton" data-accion="crear-meta">Crear meta</button>`, 'Nueva meta'),
   'crear-meta': async (ctx) => {
     const nombre = document.getElementById('meta-nombre').value.trim();
     const objetivo = parseFloat(document.getElementById('meta-objetivo').value);
     if (!nombre || !(objetivo > 0)) { toast('Pon nombre y objetivo'); return; }
-    const meta = await D.crearMeta({ nombre, emoji: document.getElementById('meta-emoji').value.trim() || '🎯', objetivo, ahorrado: 0, fecha_limite: document.getElementById('meta-fecha').value || null });
+    const perfil = document.getElementById('meta-perfil')?.value || null;
+    const meta = await D.crearMeta({ nombre, emoji: document.getElementById('meta-emoji').value.trim() || '🎯', objetivo, ahorrado: 0, fecha_limite: document.getElementById('meta-fecha').value || null, ...(ctx.E.conPerfil ? { perfil } : {}) });
     if (!meta) return;
     ctx.E.metas.push(meta);
     cerrarHoja();

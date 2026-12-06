@@ -797,6 +797,74 @@ export function pagosDeCadaMes(txs, hoy = hoyISO()) {
 export const estaEnFijos = (fijos, s) => (fijos || []).some(f => f.activo !== false && f.tipo === 'gasto' && Math.abs(+f.importe - s.importe) <= s.importe * 0.2
   && (f.categoria === s.categoria || (n => n.length >= 3 && (n.includes(s.clave) || s.clave.includes(n)))(claveConcepto(f.nombre))));
 
+// ─── INVERSIÓN ───
+// Tus inversiones son cuentas de tipo «Inversión» de «Tu dinero» (sin clave de banco): `saldo` es lo que valen ahora (lo
+// apunta la persona, mirando su bróker), `aportado` lo que ha puesto en total y `historial` los valores que ha ido
+// apuntando ([{ fecha, valor, aportado }]), de sql/2026-12-inversiones.sql. Sin esas columnas se ve solo el valor.
+export const PERFILES_INVERSION = [['prudente', 'Prudente', 3], ['equilibrado', 'Equilibrado', 6], ['decidido', 'Decidido', 8]];
+export const COMISION_INDEXADO = 0.2, COMISION_BANCO = 1.5, INFLACION = 2; // % al año
+export const esInversion = c => c.tipo === 'inversion' && !c.clave;
+
+export function resumenInversiones(cuentas, hoy = hoyISO()) {
+  const lista = (cuentas || []).filter(esInversion).map(c => {
+    const valor = +c.saldo || 0, aportado = c.aportado == null ? null : +c.aportado;
+    const ganancia = aportado == null ? null : redondear(valor - aportado);
+    return { c, valor, aportado, ganancia, pct: aportado > 0 ? ganancia / aportado * 100 : null, dias: diasEntre(c.fecha_saldo, hoy) };
+  }).sort((a, b) => b.valor - a.valor || String(a.c.nombre).localeCompare(String(b.c.nombre)));
+  const conAportado = lista.filter(x => x.aportado != null);
+  const valor = redondear(lista.reduce((s, x) => s + x.valor, 0));
+  const aportado = redondear(conAportado.reduce((s, x) => s + x.aportado, 0));
+  const ganancia = redondear(conAportado.reduce((s, x) => s + x.ganancia, 0));
+  return { lista, valor, aportado, ganancia, pct: aportado > 0 ? ganancia / aportado * 100 : null, completo: conAportado.length === lista.length };
+}
+
+// Añade (o cambia, si ya hay uno ese día) un valor al historial de una inversión, en orden de fecha
+export function anotarHistorial(historial, fecha, valor, aportado) {
+  const h = (Array.isArray(historial) ? historial : []).filter(p => p && p.fecha !== fecha);
+  h.push({ fecha, valor: redondear(+valor), aportado: aportado == null ? null : redondear(+aportado) });
+  return h.sort((a, b) => a.fecha.localeCompare(b.fecha)).slice(-240);
+}
+
+// Cómo han ido todas juntas: en cada fecha del historial, la suma del último valor apuntado de cada inversión
+export function evolucionInversiones(cuentas) {
+  const series = (cuentas || []).filter(esInversion).map(c => (Array.isArray(c.historial) ? c.historial : []).filter(p => p && p.fecha)).filter(h => h.length);
+  const fechas = [...new Set(series.flat().map(p => p.fecha))].sort();
+  return fechas.map(fecha => {
+    const ultimos = series.map(h => h.filter(p => p.fecha <= fecha).pop()).filter(Boolean);
+    return { fecha, valor: redondear(ultimos.reduce((s, p) => s + +p.valor, 0)), aportado: redondear(ultimos.reduce((s, p) => s + +(p.aportado ?? p.valor), 0)) };
+  });
+}
+
+// Simulador: lo que ya tienes más una aportación al final de cada mes, con interés compuesto mensual (rentabilidad
+// anual menos la comisión anual). `real`: el resultado en euros de hoy, descontando la inflación.
+export function simularInversion({ inicial = 0, mensual = 0, anos = 10, tasa = 6, comision = 0, inflacion = 0 }) {
+  const r = (tasa - comision) / 100 / 12;
+  let valor = +inicial || 0;
+  const puntos = [{ ano: 0, aportado: valor, valor }];
+  for (let m = 1; m <= anos * 12; m++) {
+    valor = valor * (1 + r) + mensual;
+    if (m % 12 === 0) puntos.push({ ano: m / 12, aportado: (+inicial || 0) + mensual * m, valor });
+  }
+  const aportado = (+inicial || 0) + mensual * anos * 12;
+  return { puntos, final: valor, aportado, ganancia: valor - aportado, real: valor / Math.pow(1 + inflacion / 100, anos) };
+}
+
+// Cuánto poner al mes para llegar a `objetivo` en `anos` (0 si con lo que ya tienes basta)
+export function mensualParaObjetivo({ objetivo, inicial = 0, anos, tasa = 6, comision = 0 }) {
+  const n = anos * 12, r = (tasa - comision) / 100 / 12;
+  const falta = objetivo - (+inicial || 0) * Math.pow(1 + r, n);
+  if (falta <= 0) return 0;
+  return r === 0 ? falta / n : falta * r / (Math.pow(1 + r, n) - 1);
+}
+
+// Lo que te ha sobrado de media al mes (ingresado − gastado) en los últimos meses completos con movimientos, para
+// proponer cuánto invertir. null si no hay meses con datos.
+export function ahorroMedio(txs, hoy = hoyISO(), meses = 3) {
+  const actual = hoy.slice(0, 7);
+  const datos = Array.from({ length: meses }, (_, i) => resumenMes(txs, sumarMeses(actual, -(i + 1)))).filter(r => r.movs.length);
+  return datos.length ? redondear(datos.reduce((s, r) => s + r.queda, 0) / datos.length) : null;
+}
+
 // Empareja movimientos nuevos del extracto con lo que ya estaba apuntado: mismo tipo e importe y fecha del banco
 // entre 3 días antes y 7 después. Si hay varios posibles, gana la fecha más cercana, la misma forma de pago y alguna palabra en común.
 // - seguro: era un apuntado a mano (cuenta 'manual') o un pago de Apple Pay;

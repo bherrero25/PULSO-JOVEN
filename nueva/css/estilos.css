@@ -55,6 +55,7 @@
   --ficha-ingreso: rgba(0, 99, 0, .10);
   --ficha-ambos: rgba(42, 120, 214, .12);
   --alfa-ficha: .15;
+  --critico-sobre-tinta: #FF9A9A; /* lo negativo sobre la tinta (vale igual en claro y en oscuro) */
   color-scheme: light;
   --radio: 20px;
   --barra-h: 78px;
@@ -366,6 +367,7 @@ button.fila:hover { background: var(--hover); }
 /* ─── HOJA (diálogo desde abajo) ─── */
 .hoja-fondo { position: fixed; inset: 0; z-index: 100; background: var(--velo); display: flex; align-items: flex-end; justify-content: center; animation: aparecer .15s ease; }
 .hoja-panel { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--tarjeta); border-radius: 28px 28px 0 0; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; animation: subir .2s ease; }
+.hoja-panel > * { flex-shrink: 0; } /* en una hoja larga se baja con el dedo: nada se encoge */
 .hoja-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hoja-cab h2 { font-size: 17px; font-weight: 600; }
 .rejilla-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }

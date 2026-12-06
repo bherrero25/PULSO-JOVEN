@@ -21,7 +21,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 
 | Archivo | Qué comprueba |
 |---|---|
-| `prueba_logica.mjs` | Los cálculos sin navegador: previsión de fin de mes, lectura de CSV, importes, fechas y formatos de cualquier banco, dinero de paso, traspasos, juntar lo apuntado con el extracto, varias cuentas, número de cuenta del extracto, «Tu dinero», movimientos fijos, nombres limpios y forma de pago |
+| `prueba_logica.mjs` | Los cálculos sin navegador: previsión de fin de mes, lectura de CSV, importes, fechas y formatos de cualquier banco, dinero de paso, traspasos, juntar lo apuntado con el extracto, varias cuentas, número de cuenta del extracto, «Tu dinero», movimientos fijos, nombres limpios y forma de pago, inversiones (ganancia, historial) y el simulador (al revés, comisión, inflación, lo que te sobra de media) |
 | `prueba_recorrido.py` | Todas las pantallas en móvil y ordenador (demo): clasificar, buscar, apuntar, importar, resumen, presupuesto, metas, inversión |
 | `prueba_rgpd.py` | Tus datos: descargar (JSON solo con lo tuyo y sin el código del atajo; CSV con «;», coma decimal y sin fórmulas), borrar (escribir BORRAR, sin el texto SQL avisa, borra solo lo tuyo, limpia el dispositivo salvo la apariencia y vuelve a entrar con el aviso), la demo no borra, y la página de privacidad (responsable y contacto o, en pruebas, «quien te invitó», sin huecos; la misma edad mínima que al crear la cuenta) |
 | `prueba_sesion.py` | Con sesión: más de 1.000 movimientos, reglas aprendidas, altas, presupuestos y aviso si falla al guardar |
@@ -38,6 +38,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 | `prueba_devoluciones.py` | Devoluciones: preguntar de qué gasto es, restar de esa categoría (Resumen y presupuesto) con el balance igual, y «No sé» |
 | `prueba_dividir.py` | Dividir la mensualidad (alquiler como dinero de paso), compensar el Bizum del alquiler, «Igual que la última vez», no duplicar al importar y sin la columna |
 | `prueba_suscripciones.py` | Suscripciones y pagos de cada mes: encontrar Netflix, Spotify (con su subida de precio) y el recibo del gimnasio sin el súper, total al mes y al año, añadirlo a los movimientos fijos, «No es un pago de cada mes» y volver a enseñarlo, sin la tabla de fijos, con un mes de datos y la demo |
+| `prueba_inversion.py` | Inversión: total, lo puesto y la ganancia, aviso de actualizar el valor, apuntar el valor y lo añadido (con historial), una nueva, traspaso desde el banco que suma a lo puesto (y deshacerlo), lo puesto al editar en «Tu dinero»; simulador con lo que ya tienes, «Poner X € al mes», interés compuesto, inflación, «Quiero llegar a…» y fondo caro; sin la columna y sin inversiones |
 | `prueba_efectivo.py` | Efectivo: ingreso en mano o metido en el banco (juntarlo con el extracto), y la cuenta de efectivo de «Tu dinero» que se ajusta sola, pregunta o se deshace (preguntando) |
 | `prueba_otros_bancos.py` | Cualquier banco: asistente de columnas con propuesta, recordar el formato (en la base de datos o, sin la tabla, en el dispositivo), Debe/Haber y CSV con comas leídos solos |
 | `prueba_fin_de_mes.py` | ¿Llego a fin de mes?: línea en el balance de Inicio que lleva a Resumen, semáforo, misma cifra en los dos sitios, fijos pendientes, mes pasado y pocos datos |
@@ -49,7 +50,7 @@ Si sale **✗**, algo se ha roto: no se publica hasta arreglarlo. Las capturas d
 | `prueba_primeros.py` | Primeros pasos: bienvenida con la cuenta vacía, pasos que se marcan solos, botones, ocultar, sin tablas, demo y cuenta completa |
 | `prueba_icono.py` | Manifiesto e iconos |
 | `prueba_seguridad.py` | Conceptos, nombres y avisos con código dentro no se ejecutan en la app nueva, la antigua ni el informe |
-| `sql/ejecutar_sql.sh` | Los textos de `sql/` en una base desechable: se pueden repetir, cada persona solo ve lo suyo y «borrar mis datos» borra todo lo suyo y nada ajeno |
+| `sql/ejecutar_sql.sh` | Los textos de `sql/` en una base desechable: se pueden repetir, cada persona solo ve lo suyo y «borrar mis datos» borra todo lo suyo y nada ajeno, y lo puesto en una inversión no puede ser negativo |
 
 ## Cómo están hechas
 

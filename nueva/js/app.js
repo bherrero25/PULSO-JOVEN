@@ -18,16 +18,17 @@ import * as dividir from './pantallas/dividir.js';
 import * as suscripciones from './pantallas/suscripciones.js';
 import * as tema from './tema.js';
 import * as tusdatos from './pantallas/tusdatos.js';
+import * as inversion from './pantallas/inversion.js';
 import { EDAD_MINIMA } from './legal.js';
 
 // Estado de la app: datos de la persona y lo que tiene elegido en pantalla
 const E = {
   usuario: null, nombre: '', cargado: false,
-  txs: [], presupuestos: [], metas: [], reglas: {}, cuentas: null, fijos: null, formatos: null, conRetenidos: false, conPaso: false, conPartes: false,
+  txs: [], presupuestos: [], metas: [], reglas: {}, cuentas: null, fijos: null, formatos: null, conRetenidos: false, conPaso: false, conPartes: false, conAportado: false,
   meses: [mesActual()], mes: mesActual(), pantalla: 'inicio',
   filtro: 'todos', q: '', filtroCuenta: '',
   tabAnadir: 'mano', nuevo: anadir.nuevoMovimiento(), importacion: null,
-  inv: { mensual: 50, anos: 10, perfil: 'equilibrado' },
+  inv: { mensual: 50, anos: 10, perfil: 'equilibrado', inicial: null, modo: 'cuanto', objetivo: 10000, inflacion: false },
   modoEntrar: 'entrar'
 };
 // El aviso que deja «Borrar mis datos» para la pantalla de entrar (se enseña una vez)
@@ -35,7 +36,7 @@ try { E.avisoEntrar = sessionStorage.getItem('pj_aviso_entrar'); sessionStorage.
 
 const PANTALLAS = {
   inicio: inicio.render, movimientos: movimientos.render, anadir: anadir.render, resumen: resumen.render,
-  presupuesto: planes.presupuesto, metas: planes.metas, inversion: planes.inversion
+  presupuesto: planes.presupuesto, metas: planes.metas, inversion: inversion.render
 };
 
 function pintar() {
@@ -209,9 +210,9 @@ const generales = {
 };
 
 const ctx = { E, pintar };
-const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones, ...tusdatos.acciones };
-const ENTRADAS = { ...movimientos.entradas, ...anadir.entradas, ...planes.entradas, ...tusdatos.entradas };
-const CAMBIOS = { ...movimientos.cambios, ...anadir.cambios, ...dinero.cambios, ...dividir.cambios };
+const ACCIONES = { ...generales, ...movimientos.acciones, ...anadir.acciones, ...resumen.acciones, ...planes.acciones, ...dinero.acciones, ...fijos.acciones, ...primeros.acciones, ...paso.acciones, ...dividir.acciones, ...suscripciones.acciones, ...tema.acciones, ...tusdatos.acciones, ...inversion.acciones };
+const ENTRADAS = { ...movimientos.entradas, ...anadir.entradas, ...planes.entradas, ...tusdatos.entradas, ...inversion.entradas };
+const CAMBIOS = { ...movimientos.cambios, ...anadir.cambios, ...dinero.cambios, ...dividir.cambios, ...inversion.cambios };
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-accion]');

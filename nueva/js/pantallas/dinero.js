@@ -1,7 +1,7 @@
 // Tu dinero: añadir, cambiar o quitar cuentas (efectivo, ahorro…). El saldo no cuenta como ingreso de ningún mes.
 
 import { ic } from '../iconos.js';
-import { esc, fmt, hoyISO, fechaCorta, nombreCuenta, TIPOS_CUENTA, totalCuentas, cuentasBanco, saldoDisponible, movimientosSinExtracto, gemeloEnBanco, porRevisar, infoCategoria, cuentaPrincipal, sePuedeElegirPrincipal, numeroDeClave, claveCuentaBanco, BANCOS } from '../logica.js';
+import { esc, fmt, hoyISO, fechaCorta, nombreCuenta, TIPOS_CUENTA, totalCuentas, cuentasBanco, saldoDisponible, movimientosSinExtracto, gemeloEnBanco, porRevisar, infoCategoria, cuentaPrincipal, sePuedeElegirPrincipal, numeroDeClave, claveCuentaBanco, BANCOS, anotarHistorial } from '../logica.js';
 import { conceptoVisible } from '../componentes.js';
 import { abrirHoja, cerrarHoja, cabeceraHoja, toast, confirmar } from '../ui.js';
 import * as D from '../datos.js';
@@ -42,6 +42,7 @@ function hojaCuenta(E, id) {
         ${Object.entries(TIPOS_CUENTA).map(([k, [n]]) => `<option value="${k}"${(c?.tipo || 'efectivo') === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="campo">Saldo hoy (€)<input type="number" id="cuenta-saldo" inputmode="decimal" step="0.01" value="${c ? parseFloat(c.saldo) : ''}" placeholder="0,00"></label>
     </div>
+    ${E.conAportado && !banco ? `<label class="campo" id="cuenta-aportado-campo"${(c?.tipo || 'efectivo') === 'inversion' ? '' : ' hidden'}>Has puesto en total (€)<input type="number" id="cuenta-aportado" inputmode="decimal" step="0.01" min="0" value="${c?.aportado != null ? +c.aportado : ''}" placeholder="0,00"></label>` : ''}
     ${c ? '' : `<div class="par" id="cuenta-banco" hidden>
       <label class="campo">Banco<select id="cuenta-entidad">${BANCOS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
       <label class="campo">4 últimas cifras<input type="text" id="cuenta-numero" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234"></label>
@@ -91,7 +92,7 @@ export function preguntarTraspaso(ctx, t, deshacer = false) {
   const signo = (t.tipo === 'ingreso' ? -1 : 1) * (deshacer ? -1 : 1);
   const titulo = deshacer ? (signo > 0 ? '¿Devolvemos este dinero a alguna cuenta?' : '¿Lo quitamos de alguna cuenta?')
     : t.tipo === 'ingreso' ? '¿De dónde salía este dinero?' : '¿A dónde ha ido este dinero?';
-  const opciones = opcionesAjuste(cuentas, signo * parseFloat(t.importe), t.fecha);
+  const opciones = opcionesAjuste(cuentas, signo * parseFloat(t.importe), t.fecha, false, deshacer);
   abrirHoja(`${cabeceraHoja(titulo, 'Traspaso entre tus cuentas')}
     <p class="texto-2" style="font-size:14px;line-height:1.45;margin-top:-6px">Elige la cuenta: ${signo < 0 ? 'se le restarán' : 'se le sumarán'} <b>${fmt(t.importe)}</b> en «Tu dinero». No cuenta como ${t.tipo === 'ingreso' ? 'ingreso' : 'gasto'} del mes.</p>
     <div>${opciones}</div>
@@ -101,11 +102,11 @@ export function preguntarTraspaso(ctx, t, deshacer = false) {
 
 // Cuentas entre las que elegir al ajustar un saldo, con cómo quedaría cada una. `mantener`: el ajuste no cambia la fecha
 // del saldo (la del último recuento), como en lo que entra o sale en efectivo.
-function opcionesAjuste(cuentas, delta, fecha, mantener = false) {
+function opcionesAjuste(cuentas, delta, fecha, mantener = false, deshacer = false) {
   return cuentas.map(c => {
     const antes = parseFloat(c.saldo), despues = antes + delta;
     const tarde = c.fecha_saldo > fecha;
-    return `<button type="button" class="fila" data-accion="aplicar-traspaso" data-cuenta="${esc(c.id)}" data-delta="${delta}"${mantener ? ' data-mantener="1"' : ''}>
+    return `<button type="button" class="fila" data-accion="aplicar-traspaso" data-cuenta="${esc(c.id)}" data-delta="${delta}"${mantener ? ' data-mantener="1"' : ''}${deshacer ? ' data-deshacer="1"' : ''}>
       <span class="ficha">${ic((TIPOS_CUENTA[c.tipo] || TIPOS_CUENTA.efectivo)[1])}</span>
       <span class="cuerpo"><span class="concepto">${esc(c.nombre)}</span>
         <span class="detalle">${saldoTexto(antes)} → <b>${saldoTexto(despues)}</b>${tarde ? ` · saldo apuntado el ${fechaCorta(c.fecha_saldo)}, después de este movimiento` : ''}</span></span>
@@ -151,10 +152,19 @@ export const acciones = {
   'aplicar-traspaso': async (ctx, el) => {
     const { E } = ctx;
     const c = E.cuentas.find(x => String(x.id) === el.dataset.cuenta);
-    const saldo = Math.round((parseFloat(c.saldo) + parseFloat(el.dataset.delta)) * 100) / 100;
-    const fila = await D.guardarCuenta({ id: c.id, nombre: c.nombre, tipo: c.tipo, saldo, fecha_saldo: el.dataset.mantener ? c.fecha_saldo : hoyISO() });
+    const delta = parseFloat(el.dataset.delta);
+    const saldo = Math.round((parseFloat(c.saldo) + delta) * 100) / 100;
+    // En una inversión, el dinero que entra es una aportación (se suma a lo puesto); el que sale es una venta (lo puesto
+    // baja en proporción) o deshace una aportación (baja lo mismo)
+    let extra = {};
+    if (c.tipo === 'inversion' && E.conAportado) {
+      const antes = c.aportado == null ? parseFloat(c.saldo) : +c.aportado;
+      const aportado = Math.max(0, Math.round((delta >= 0 || el.dataset.deshacer ? antes + delta : antes * (1 + delta / Math.max(parseFloat(c.saldo), 0.01))) * 100) / 100);
+      extra = { aportado, historial: anotarHistorial(c.historial, hoyISO(), saldo, aportado) };
+    }
+    const fila = await D.guardarCuenta({ id: c.id, nombre: c.nombre, tipo: c.tipo, saldo, fecha_saldo: el.dataset.mantener ? c.fecha_saldo : hoyISO(), ...extra });
     if (!fila) return;
-    Object.assign(c, fila);
+    Object.assign(c, fila, extra);
     cerrarHoja();
     toast(`${c.nombre}: ${saldoTexto(saldo)}`);
     ctx.pintar();
@@ -206,9 +216,16 @@ export const acciones = {
     }
     if (!nombre) { document.getElementById('cuenta-nombre').focus(); toast('Ponle un nombre'); return; }
     if (isNaN(saldo)) { document.getElementById('cuenta-saldo').focus(); toast('Escribe el saldo'); return; }
-    const fila = await D.guardarCuenta({ id, nombre, tipo, saldo, fecha_saldo: hoyISO(), clave });
+    // Una inversión guarda también lo que has puesto y apunta el valor en su historial
+    let extra = {};
+    if (tipo === 'inversion' && E.conAportado) {
+      const puesto = parseFloat(document.getElementById('cuenta-aportado')?.value);
+      const aportado = Math.round((puesto >= 0 ? puesto : actual?.aportado != null ? +actual.aportado : saldo) * 100) / 100;
+      extra = { aportado, historial: anotarHistorial(actual?.historial, hoyISO(), saldo, aportado) };
+    }
+    const fila = await D.guardarCuenta({ id, nombre, tipo, saldo, fecha_saldo: hoyISO(), clave, ...extra });
     if (!fila) return;
-    E.cuentas = [...E.cuentas.filter(x => String(x.id) !== id), { ...actual, ...fila }];
+    E.cuentas = [...E.cuentas.filter(x => String(x.id) !== id), { ...actual, ...fila, ...extra }];
     cerrarHoja();
     toast(clave ? `${nombre} añadida. Cuando subas su extracto, se pondrá al día` : `${nombre}: ${fmt(saldo)}`);
     ctx.pintar();
@@ -227,6 +244,8 @@ export const acciones = {
 export const cambios = {
   // Al elegir «Banco» en una cuenta nueva se piden el banco y las 4 últimas cifras
   'tipo-cuenta': (ctx, el) => {
+    const aportado = document.getElementById('cuenta-aportado-campo');
+    if (aportado) aportado.hidden = el.value !== 'inversion';
     const banco = el.value === 'banco', caja = document.getElementById('cuenta-banco');
     if (!caja) return;
     caja.hidden = !banco;

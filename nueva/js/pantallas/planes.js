@@ -103,54 +103,6 @@ async function aportar(ctx, id, cantidad) {
   ctx.pintar();
 }
 
-// ─── INVERSIÓN ───
-const PERFILES = [['prudente', 'Prudente', 3], ['equilibrado', 'Equilibrado', 6], ['decidido', 'Decidido', 8]];
-
-export function inversion(E) {
-  const v = E.inv;
-  return `${cabecera(E, '<span class="sub">Simulador</span>')}
-  <div class="rejilla-auto">
-  <div id="inv-resultado" style="display:flex;flex-direction:column;gap:12px">${resultadoInversion(v)}</div>
-  <section class="tarjeta" aria-label="Ajustes" style="gap:14px">
-    <label class="campo" style="font-size:14px;color:var(--texto)"><span style="display:flex;justify-content:space-between"><span>Cada mes</span><b class="num" id="inv-mensual-txt">${v.mensual} €</b></span>
-      <input type="range" min="10" max="500" step="10" value="${v.mensual}" data-entrada="inv-mensual" style="accent-color:var(--acento);height:28px"></label>
-    <label class="campo" style="font-size:14px;color:var(--texto)"><span style="display:flex;justify-content:space-between"><span>Durante</span><b class="num" id="inv-anos-txt">${v.anos} años</b></span>
-      <input type="range" min="1" max="40" step="1" value="${v.anos}" data-entrada="inv-anos" style="accent-color:var(--acento);height:28px"></label>
-    <div class="rejilla-cats" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-label="Perfil">
-      ${PERFILES.map(([k, n, t]) => `<button type="button" data-accion="inv-perfil" data-valor="${k}" aria-pressed="${v.perfil === k}"><b style="font-size:13px">${n}</b><span class="num nota">${t} % al año</span></button>`).join('')}
-    </div>
-  </section>
-  </div>
-  <p class="nota" style="display:flex;gap:8px;margin:0 4px">${ic('info', 'ic-s')}Simulación orientativa con una rentabilidad anual fija. Las rentabilidades pasadas no garantizan las futuras. No es asesoramiento financiero.</p>`;
-}
-
-function resultadoInversion(v) {
-  const tasa = PERFILES.find(p => p[0] === v.perfil)[2];
-  const r = tasa / 100 / 12;
-  const fv = meses => r === 0 ? v.mensual * meses : v.mensual * (Math.pow(1 + r, meses) - 1) / r;
-  const total = fv(v.anos * 12), aportado = v.mensual * v.anos * 12;
-  const W = 320, B = 130, H = 120;
-  const y = x => (B - x / total * H).toFixed(1), x = i => (i / v.anos * W).toFixed(1);
-  const pts = [];
-  for (let i = 0; i <= v.anos; i++) pts.push([x(i), y(v.mensual * 12 * i), y(fv(12 * i))]);
-  const areaAp = `M0,${B} ` + pts.map(p => `L${p[0]},${p[1]}`).join(' ') + ` L${W},${B} Z`;
-  const areaGan = 'M' + pts.map(p => `${p[0]},${p[2]}`).join(' L') + ' ' + pts.slice().reverse().map(p => `L${p[0]},${p[1]}`).join(' ') + ' Z';
-  return `<section class="tarjeta-tinta" aria-label="Resultado" style="gap:6px">
-      <span class="etiqueta" style="gap:0">En ${v.anos} ${v.anos === 1 ? 'año' : 'años'} podrías tener</span>
-      <span class="num" style="font-size:40px;font-weight:600;line-height:1.05">${fmt0(total)}</span>
-      <span class="lima" style="font-size:13px;font-weight:500">Tú pones ${fmt0(aportado)} · el interés compuesto añade ${fmt0(total - aportado)}</span>
-    </section>
-    <section class="tarjeta" aria-label="Evolución" style="gap:10px">
-      <svg viewBox="0 0 320 140" role="img" aria-label="Aportas ${fmt0(aportado)} y los intereses suman ${fmt0(total - aportado)}" style="width:100%;height:auto;display:block">
-        <line x1="0" y1="130" x2="320" y2="130" style="stroke:var(--rejilla-base)"/><line x1="0" y1="70" x2="320" y2="70" style="stroke:var(--rejilla)"/><line x1="0" y1="10" x2="320" y2="10" style="stroke:var(--rejilla)"/>
-        <path d="${areaGan}" fill="#1baf7a" fill-opacity=".85"/><path d="${areaAp}" fill="#2a78d6" fill-opacity=".9"/>
-        <path d="M${pts.map(p => `${p[0]},${p[2]}`).join(' L')}" fill="none" style="stroke:var(--acento)" stroke-width="2"/>
-      </svg>
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--eje)"><span>Hoy</span><span>Año ${Math.round(v.anos / 2)}</span><span>Año ${v.anos}</span></div>
-      <div class="leyenda"><span><i class="cuadro" style="background:#2a78d6"></i>Lo que aportas</span><span><i class="cuadro" style="background:#1baf7a"></i>Lo que generan los intereses</span></div>
-    </section>`;
-}
-
 // ─── ACCIONES ───
 export const acciones = {
   'editar-presupuesto': (ctx, el) => hojaPresupuesto(ctx.E, el.dataset.cat),
@@ -222,11 +174,7 @@ export const acciones = {
     ctx.pintar();
   },
 
-  'inv-perfil': (ctx, el) => { ctx.E.inv.perfil = el.dataset.valor; ctx.pintar(); }
 };
 
 // Los deslizadores solo repintan el resultado, para no cortar el gesto
-export const entradas = {
-  'inv-mensual': (ctx, el) => { ctx.E.inv.mensual = Number(el.value); document.getElementById('inv-mensual-txt').textContent = el.value + ' €'; document.getElementById('inv-resultado').innerHTML = resultadoInversion(ctx.E.inv); },
-  'inv-anos': (ctx, el) => { ctx.E.inv.anos = Number(el.value); document.getElementById('inv-anos-txt').textContent = el.value + ' años'; document.getElementById('inv-resultado').innerHTML = resultadoInversion(ctx.E.inv); }
-};
+export const entradas = {};

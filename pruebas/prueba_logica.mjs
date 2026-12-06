@@ -369,6 +369,61 @@ prueba('forma de pago: lo importado antes como «transferencia» se enseña con 
   prueba('preautorización: si el retenido sigue retenido en el extracto, otra compra en el mismo sitio no se lo queda', () => { assert.equal(sigue.cobrados.length, 0); assert.equal(sigue.definitivos.length, 1); });
 }
 
+// ── Inversión: tus inversiones (valor, lo que pusiste, ganancia, historial) y el simulador ──
+{
+  const inv = (id, saldo, aportado, extra = {}) => ({ id, nombre: id, tipo: 'inversion', clave: null, saldo, aportado, fecha_saldo: '2026-12-01', ...extra });
+  const cuentas = [inv('a', 1200, 1000), inv('b', 450, 500), inv('c', 300, null), { id: 'k', tipo: 'banco', clave: 'bankinter', saldo: 900 }, { id: 'e', tipo: 'efectivo', saldo: 40 }];
+  const R = L.resumenInversiones(cuentas, '2026-12-11');
+  prueba('inversión: solo cuentan las cuentas de tipo inversión (no el banco ni el efectivo)', () => assert.deepEqual(R.lista.map(x => x.c.id), ['a', 'b', 'c']));
+  prueba('inversión: el valor total es la suma de todas; lo puesto y la ganancia, de las que lo tienen apuntado', () => {
+    assert.equal(R.valor, 1950); assert.equal(R.aportado, 1500); assert.equal(R.ganancia, 150); assert.equal(R.pct, 10); assert.equal(R.completo, false);
+  });
+  prueba('inversión: la ganancia de cada una puede ser negativa, y sin lo puesto no se sabe', () => {
+    assert.equal(R.lista.find(x => x.c.id === 'b').ganancia, -50); assert.equal(R.lista.find(x => x.c.id === 'c').ganancia, null);
+  });
+  prueba('inversión: cuántos días hace que se apuntó el valor', () => assert.equal(R.lista[0].dias, 10));
+  prueba('inversión: sin inversiones, todo a cero', () => { const v = L.resumenInversiones([], '2026-12-11'); assert.equal(v.lista.length, 0); assert.equal(v.valor, 0); assert.equal(v.pct, null); });
+  // Historial: un punto por día (el del mismo día se sustituye), en orden
+  let h = L.anotarHistorial(null, '2026-11-01', 1000, 1000);
+  h = L.anotarHistorial(h, '2026-12-01', 1100, 1050);
+  h = L.anotarHistorial(h, '2026-12-01', 1120, 1050);
+  h = L.anotarHistorial(h, '2026-10-01', 900, 900);
+  prueba('inversión: el historial guarda un valor por día, el último que se apunta, en orden de fecha', () => {
+    assert.deepEqual(h.map(p => p.fecha), ['2026-10-01', '2026-11-01', '2026-12-01']); assert.equal(h[2].valor, 1120);
+  });
+  prueba('inversión: el historial no crece sin fin', () => {
+    let g = []; for (let i = 0; i < 300; i++) g = L.anotarHistorial(g, `2026-01-01T${i}`, i, i);
+    assert.ok(g.length <= 240);
+  });
+  // Evolución de todas juntas: en cada fecha, lo último que se sabe de cada una
+  const evo = L.evolucionInversiones([inv('x', 0, 0, { historial: [{ fecha: '2026-10-01', valor: 100, aportado: 100 }, { fecha: '2026-12-01', valor: 130, aportado: 110 }] }),
+    inv('y', 0, 0, { historial: [{ fecha: '2026-11-01', valor: 50, aportado: 40 }] })]);
+  prueba('inversión: la evolución suma, en cada fecha, el último valor apuntado de cada inversión', () => {
+    assert.deepEqual(evo.map(p => [p.fecha, p.valor, p.aportado]), [['2026-10-01', 100, 100], ['2026-11-01', 150, 140], ['2026-12-01', 180, 150]]);
+  });
+  // Simulador
+  const s0 = L.simularInversion({ inicial: 0, mensual: 100, anos: 10, tasa: 0 });
+  prueba('simulador: sin rentabilidad, tienes lo que pones', () => { assert.equal(s0.final, 12000); assert.equal(s0.ganancia, 0); });
+  const s = L.simularInversion({ inicial: 1000, mensual: 100, anos: 10, tasa: 6 });
+  prueba('simulador: con lo que ya tienes, lo puesto incluye lo inicial y el interés compuesto suma más', () => {
+    assert.equal(s.aportado, 13000); assert.ok(s.final > 13000); assert.equal(Math.round(s.ganancia), Math.round(s.final - 13000));
+    assert.equal(s.puntos.length, 11); assert.equal(s.puntos[0].valor, 1000);
+  });
+  prueba('simulador: una comisión más alta deja menos al final', () => assert.ok(L.simularInversion({ inicial: 1000, mensual: 100, anos: 10, tasa: 6, comision: 1.3 }).final < s.final));
+  prueba('simulador: con inflación, en euros de hoy es menos', () => { const r = L.simularInversion({ inicial: 1000, mensual: 100, anos: 10, tasa: 6, inflacion: 2 }); assert.ok(r.real < r.final); assert.equal(r.final, s.final); });
+  prueba('simulador: «quiero llegar a…» es la inversa de «¿cuánto tendré?»', () => {
+    assert.ok(Math.abs(L.mensualParaObjetivo({ objetivo: s.final, inicial: 1000, anos: 10, tasa: 6 }) - 100) < 0.01);
+    assert.ok(Math.abs(L.mensualParaObjetivo({ objetivo: 12000, inicial: 0, anos: 10, tasa: 0 }) - 100) < 0.01);
+  });
+  prueba('simulador: si con lo que ya tienes llegas, no hace falta poner nada', () => assert.equal(L.mensualParaObjetivo({ objetivo: 1000, inicial: 5000, anos: 5, tasa: 6 }), 0));
+  // Lo que te sobra de media: los meses completos anteriores con movimientos
+  const txs = [m('2026-09-03', 1000, 'ingreso', '💼 Nómina'), m('2026-09-10', 700, 'gasto', '🍔 Comida'),
+    m('2026-10-03', 1000, 'ingreso', '💼 Nómina'), m('2026-10-10', 900, 'gasto', '🍔 Comida'),
+    m('2026-12-03', 5000, 'ingreso', '💼 Nómina')];
+  prueba('ahorro medio: lo que te ha sobrado de media en los meses anteriores con movimientos (no el mes en curso)', () => assert.equal(L.ahorroMedio(txs, '2026-12-11'), 200));
+  prueba('ahorro medio: sin meses anteriores no hay', () => assert.equal(L.ahorroMedio([m('2026-12-03', 50, 'gasto', '🍔 Comida')], '2026-12-11'), null));
+}
+
 for (const f of fallos) console.log(`  ✗ ${f}`);
 console.log(`${fallos.length ? '✗' : '✓'} Cálculos (logica.js): ${bien} comprobaciones bien, ${fallos.length} mal`);
 process.exit(fallos.length ? 1 : 0);

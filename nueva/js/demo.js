@@ -72,12 +72,15 @@ export function datosDemo() {
   ];
   const cuentas = [
     { id: 'c1', nombre: 'Bankinter', tipo: 'banco', clave: 'bankinter', saldo: 1234.56, fecha_saldo: hoyISO(-4), principal: false },
-    { id: 'c2', nombre: 'Efectivo ahorrado', tipo: 'efectivo', clave: null, saldo: 600, fecha_saldo: hoyISO(-10), principal: false }
+    { id: 'c2', nombre: 'Efectivo ahorrado', tipo: 'efectivo', clave: null, saldo: 600, fecha_saldo: hoyISO(-10), principal: false },
+    // Un fondo indexado al que aporta 100 € al mes, con el valor que ha ido apuntando
+    { id: 'c3', nombre: 'Fondo indexado mundial', tipo: 'inversion', clave: null, saldo: 1187.35, fecha_saldo: hoyISO(-6), principal: false, aportado: 1100,
+      historial: [[600, 600], [700, 712.4], [800, 798.1], [900, 931.6], [1000, 1052.9], [1100, 1187.35]].map(([aportado, valor], i) => ({ fecha: hoyISO(-6 - 30 * (5 - i)), aportado, valor })) }
   ];
   // Lo que le llega cada mes: ya están los de este mes, así que la demo no crea previstos al abrirse
   const fijos = [
     { id: 'f1', nombre: 'Transferencia de casa', tipo: 'ingreso', categoria: '💰 Mensualidad', importe: 470, dia: 29, medio: 'transferencia', activo: true },
     { id: 'f2', nombre: 'Nómina Bar La Esquina', tipo: 'ingreso', categoria: '💰 Nómina', importe: 320, dia: 20, medio: 'transferencia', activo: true }
   ].map(f => ({ ...f, ultimo: ultimaFechaFijo(f) }));
-  return { txs, presupuestos, metas, reglas: {}, cuentas, fijos, conRetenidos: true, conPaso: true, conPartes: true };
+  return { txs, presupuestos, metas, reglas: {}, cuentas, fijos, conRetenidos: true, conPaso: true, conPartes: true, conAportado: true };
 }

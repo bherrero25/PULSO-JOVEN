@@ -106,7 +106,9 @@ export async function cargarTodo(usuario) {
     // Dividir un movimiento necesita la columna «partes» (sql/2026-11-partes.sql)
     const conPartes = txs.length ? 'partes' in txs[0] : !(await sb.from('pj_transacciones').select('partes').limit(1)).error;
     const [cuentas, fijos, formatos] = await Promise.all([cargarCuentas(), cargarFijos(), cargarFormatos()]);
-    return { txs, presupuestos, metas, reglas, cuentas, fijos, formatos, conRetenidos, conPaso, conPartes };
+    // Lo aportado a cada inversión y su historial necesitan sus columnas (sql/2026-12-inversiones.sql)
+    const conAportado = !!cuentas && (cuentas.length ? 'aportado' in cuentas[0] : !(await sb.from('pj_cuentas').select('aportado').limit(1)).error);
+    return { txs, presupuestos, metas, reglas, cuentas, fijos, formatos, conRetenidos, conPaso, conPartes, conAportado };
   } catch (error) {
     avisarError(error, 'cargar tus datos');
     return null;
@@ -294,8 +296,9 @@ export async function cambiarCodigoAtajo() {
 // ─── TU DINERO ───
 // Cuentas a mano (efectivo, ahorro…): se crean o cambian con el saldo de hoy. Una de banco añadida a mano lleva su clave
 // (banco·4 últimas cifras), para que su extracto la reconozca; la clave no se cambia después.
-export async function guardarCuenta({ id, nombre, tipo, saldo, fecha_saldo, clave }) {
-  const fila = { nombre, tipo, saldo, fecha_saldo };
+export async function guardarCuenta({ id, nombre, tipo, saldo, fecha_saldo, clave, aportado, historial }) {
+  // Lo aportado y el historial (inversiones) solo se mandan si se dan: sin sus columnas, la cuenta se guarda igual
+  const fila = { nombre, tipo, saldo, fecha_saldo, ...(aportado !== undefined ? { aportado } : {}), ...(historial !== undefined ? { historial } : {}) };
   if (demo) return { ...fila, id: id || 'd' + idDemo++, ...(id ? {} : { clave: clave || null, principal: false }) };
   const { data, error } = id
     ? await sb.from('pj_cuentas').update(fila).eq('id', id).select().single()
